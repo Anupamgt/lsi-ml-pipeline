@@ -22,11 +22,16 @@ env/
 outputs*/
 outputs_real/
 
-# Phase 0 VLM docs/stats under outputs_vlm/ (GeoTIFFs stay ignored via *.tif)
+# Phase 0 / Stage A summaries only (GeoTIFFs stay ignored via *.tif).
+# Do not un-ignore nested dirs — that would make cache/tiles/png/jsonl/log trackable.
 !outputs_vlm/
-!outputs_vlm/**/
-!outputs_vlm/**/*.md
-!outputs_vlm/**/*.json
+!outputs_vlm/*.md
+!outputs_vlm/*.json
+outputs_vlm/cache/
+outputs_vlm/tiles/
+outputs_vlm/**/*.jsonl
+outputs_vlm/**/*.log
+outputs_vlm/**/*.png
 
 
 # Curated committed results (metrics, plots, classified maps) — allow results/

@@ -45,9 +45,21 @@ from lsi_vlm.prompts import (
     build_prompt,
     parse_vlm_response,
 )
-from lsi_vlm.tiles import TilePaths, TilesConfig, build_point_tiles, load_tiles_config
+from lsi_vlm.tiles import REPO_ROOT, TilePaths, TilesConfig, build_point_tiles, load_tiles_config
 
 logger = logging.getLogger(__name__)
+
+
+def repo_relative_posix(path: Path | str, *, root: Path | None = None) -> str:
+    """Return a repo-relative posix path for reports (never a Windows drive path)."""
+    p = Path(path)
+    base = Path(root) if root is not None else REPO_ROOT
+    try:
+        return p.resolve().relative_to(base.resolve()).as_posix()
+    except ValueError:
+        if not p.is_absolute():
+            return p.as_posix()
+        return p.as_posix()
 
 # Locked Phase 0 benchmarks (outputs_vlm/baseline.md). Do not use RF 0.8275.
 LOCKED_RF_AUC = 0.8337
@@ -747,8 +759,8 @@ def write_examples_md(
             f"(event_date={p.event_date}, post_event={p.post_event})"
         )
         if tile is not None:
-            lines.append(f"- **composite**: `{tile.composite.as_posix()}`")
-            lines.append(f"- **satellite**: `{tile.satellite.as_posix()}`")
+            lines.append(f"- **composite**: `{repo_relative_posix(tile.composite)}`")
+            lines.append(f"- **satellite**: `{repo_relative_posix(tile.satellite)}`")
             lines.append(
                 f"- **include_lsi**: `{tile.include_lsi_overlay}` "
                 f"(sat_ok={tile.satellite_ok})"

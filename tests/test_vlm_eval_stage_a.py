@@ -15,6 +15,7 @@ from lsi_vlm.eval_stage_a import (
     PointPrediction,
     flag_post_event,
     load_config,
+    repo_relative_posix,
     run_stage_a,
     score_predictions,
     summarize_ablations,
@@ -54,6 +55,13 @@ def tiny_config(tmp_path: Path) -> Path:
 def test_locked_baselines_constants():
     assert LOCKED_RF_AUC == 0.8337
     assert LOCKED_LR_AUC == 0.7707
+
+
+def test_repo_relative_posix_strips_absolute_prefix():
+    rel = repo_relative_posix(REPO / "outputs_vlm" / "stage_a_examples.md")
+    assert rel == "outputs_vlm/stage_a_examples.md"
+    assert not rel.startswith("C:")
+    assert "\\" not in rel
 
 
 def test_config_eval_and_tiles_sections():
