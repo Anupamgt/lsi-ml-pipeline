@@ -161,6 +161,11 @@ def test_flag_post_event():
     assert flag_post_event(None, "2019-11-01", "2024-02-28") is None
 
 
+def test_config_skip_satellite_default_is_false():
+    cfg = load_config(CONFIG)
+    assert cfg["eval"]["skip_satellite"] is False
+
+
 def test_mock_client_deterministic(tmp_path: Path):
     client = MockVLMClient(
         target_by_index={0: 1, 1: 0},

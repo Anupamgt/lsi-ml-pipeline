@@ -65,7 +65,7 @@ eval:
   n_examples: 5
   # With temperature 0 + cache, repeat variance is usually ~0.
   stability_bust_cache: false
-  skip_satellite: true   # set false for live STAC RGB (slow / network)
+  skip_satellite: false  # live STAC RGB; dry-run still skips
   output_results: outputs_vlm/stage_a_results.md
   output_examples: outputs_vlm/stage_a_examples.md
   locked_baselines:

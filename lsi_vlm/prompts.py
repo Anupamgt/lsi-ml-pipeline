@@ -77,8 +77,12 @@ DEFAULT_COLOUR_LEGEND: str = """\
 Composite tile colour legend:
 - Base: hillshade greyscale (dark = shadow, light = illuminated).
 - Slope overlay (semi-transparent): blue (gentle) → cyan → yellow → orange → red (steep).
-- Optional LSI-zone overlay (when present): Very Low=green, Low=lime, Moderate=yellow, High=orange, Very High=red.
-Satellite tile: Sentinel-2 true-colour RGB (dry-season median when available)."""
+- Optional LSI-zone overlay (when present): Very Low=green, Low=lime, Moderate=yellow, High=orange, Very High=red."""
+
+SATELLITE_LEGEND_LINE = (
+    "Satellite tile: Sentinel-2 true-colour RGB (dry-season median)."
+)
+NO_SATELLITE_NOTE = "No satellite image is included for this tile."
 
 MIZORAM_CONTEXT: str = (
     "Study area: Aizawl, Mizoram, India (Indo-Burman ranges). "
@@ -466,11 +470,18 @@ def format_centre_values(
     return "\n".join(lines), summary
 
 
-def build_colour_legend(*, include_lsi_overlay: bool = False) -> str:
-    """Return the fixed colour legend text for Stage A tiles."""
+def build_colour_legend(
+    *,
+    include_lsi_overlay: bool = False,
+    include_satellite: bool = False,
+) -> str:
+    """Return the colour legend text for the images actually attached."""
     text = DEFAULT_COLOUR_LEGEND
+    if include_satellite:
+        text += "\n" + SATELLITE_LEGEND_LINE
+    else:
+        text += "\n" + NO_SATELLITE_NOTE
     if not include_lsi_overlay:
-        # Honest baseline: clarify LSI colours are absent.
         text += "\nNote: this tile does **not** include the LSI-zone overlay."
     else:
         text += "\nNote: LSI-zone overlay is present (treat as prior FR map, not ground truth)."
@@ -489,6 +500,7 @@ def build_prompt(
     fr_table_path: str | Path | None = None,
     extra_instructions: str | None = None,
     stack_stats: Mapping[str, Mapping[str, Any]] | str | Path | None = None,
+    include_satellite: bool = False,
 ) -> PromptBuildResult:
     """Build the Stage A zero-shot susceptibility prompt.
 
@@ -507,7 +519,10 @@ def build_prompt(
     if maps is None and include_numbers:
         maps = load_class_label_maps(fr_table_path)
 
-    legend = colour_legend or build_colour_legend(include_lsi_overlay=include_lsi_legend)
+    legend = colour_legend or build_colour_legend(
+        include_lsi_overlay=include_lsi_legend,
+        include_satellite=include_satellite,
+    )
     context = regional_context or MIZORAM_CONTEXT
 
     parts: list[str] = [

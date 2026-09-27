@@ -112,6 +112,15 @@ def test_format_centre_values_includes_percentile_when_stats_given(label_maps):
     assert 75.0 <= pct <= 90.0
 
 
+def test_prompt_omits_rgb_legend_when_satellite_absent():
+    no_sat = build_prompt(scale_bar_m=1920.0, include_satellite=False)
+    assert "No satellite image is included for this tile." in no_sat.text
+    assert "Sentinel-2 true-colour RGB" not in no_sat.text
+    with_sat = build_prompt(scale_bar_m=1920.0, include_satellite=True)
+    assert "Sentinel-2 true-colour RGB" in with_sat.text
+    assert "No satellite image is included for this tile." not in with_sat.text
+
+
 def test_stage_a_response_schema_keys():
     assert STAGE_A_RESPONSE_SCHEMA["required"] == [
         "class",

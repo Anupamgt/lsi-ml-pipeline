@@ -517,6 +517,7 @@ def predict_point(
     event_date: str | None,
 ) -> PointPrediction:
     include_lsi = bool(tile.include_lsi_overlay)
+    sat_ok = bool(tile.satellite_ok)
     built = build_prompt(
         scale_bar_m=scale_bar_m,
         centre_values=centre_values,
@@ -525,12 +526,16 @@ def predict_point(
         regional_context=prompt_cfg.get("regional_context"),
         fr_table_path=prompt_cfg.get("fr_class_table"),
         stack_stats=prompt_cfg.get("stack_stats"),
+        include_satellite=sat_ok,
     )
-    images = [tile.composite, tile.satellite]
+    images = [tile.composite]
+    if sat_ok:
+        images.append(tile.satellite)
     tile_hash = hash_tile_payload(
         tile.composite,
-        tile.satellite,
+        tile.satellite if sat_ok else b"",
         f"lsi={include_lsi}",
+        f"sat={sat_ok}",
     )
     result: VLMCallResult = client.complete(
         images,
@@ -539,7 +544,9 @@ def predict_point(
         parse=True,
     )
 
-    post = flag_post_event(event_date, imagery_start, imagery_end)
+    post = (
+        flag_post_event(event_date, imagery_start, imagery_end) if sat_ok else None
+    )
     base_kwargs = dict(
         point_index=tile.point_index,
         target=int(tile.target if tile.target is not None else -1),
@@ -673,6 +680,8 @@ def summarize_ablations(
             "n_errors_total": sum(r.n_errors for r in runs),
             "auc_score_ci": next((r.auc_score_ci for r in runs if r.auc_score_ci), None),
             "auc_score_p": next((r.auc_score_p for r in runs if r.auc_score_p is not None), None),
+            "n_satellite_ok": sum(1 for p in runs[0].predictions if p.satellite_ok),
+            "n_points_first": runs[0].n_points,
         }
     return summary
 
@@ -733,6 +742,10 @@ def write_results_md(
             note_bits.append("mock/dry-run — not for paper citation")
         if s.get("n_errors_total"):
             note_bits.append(f"parse/request errors={s['n_errors_total']}")
+        n_sat = s.get("n_satellite_ok")
+        n_pts = s.get("n_points_first")
+        if n_sat is not None and n_pts:
+            note_bits.append(f"satellite_present={n_sat}/{n_pts}")
         notes = "; ".join(note_bits) if note_bits else ""
         lines.append(f"| VLM | `{name}` | {score_s} | {p_s} | {class_s} | {notes} |")
 
@@ -772,26 +785,31 @@ def write_results_md(
     honest_runs = [r for r in results if r.ablation == honest_ablation]
     if honest_runs:
         preds = honest_runs[0].predictions
-        n_post = sum(1 for p in preds if p.post_event is True)
-        n_pre = sum(1 for p in preds if p.post_event is False)
-        n_unk = sum(1 for p in preds if p.post_event is None)
+        sat_ok_preds = [p for p in preds if p.satellite_ok]
+        n_sat = len(sat_ok_preds)
+        n_post = sum(1 for p in sat_ok_preds if p.post_event is True)
+        n_pre = sum(1 for p in sat_ok_preds if p.post_event is False)
+        n_unk = sum(1 for p in sat_ok_preds if p.post_event is None)
         dates = sorted(
             {
                 f"{p.imagery_date_start or '?'}→{p.imagery_date_end or '?'}"
-                for p in preds
+                for p in sat_ok_preds
             }
         )
-        n_with_event = sum(1 for p in preds if p.event_date)
+        n_with_event = sum(1 for p in sat_ok_preds if p.event_date)
         lines.extend(
             [
                 "",
                 "## Imagery date / post-event flags",
                 "",
-                f"- Distinct imagery windows: {', '.join(f'`{d}`' for d in dates) or 'n/a'}",
-                f"- Training points with matched inventory `event_date`: **{n_with_event}**",
+                f"- Satellite RGB actually attached: **{n_sat}/{len(preds)}** "
+                f"(post_event is only computed when sat_ok=True)",
+                f"- Distinct imagery windows (sat_ok tiles): "
+                f"{', '.join(f'`{d}`' for d in dates) or 'n/a'}",
+                f"- sat_ok tiles with matched inventory `event_date`: **{n_with_event}**",
                 f"- post_event=True: **{n_post}**, False: **{n_pre}**, unknown: **{n_unk}**",
                 "- `post_event=True` when the satellite composite window ends on/after "
-                "the matched event date (scar-detection risk).",
+                "the matched event date **and** Sentinel-2 RGB was in the prompt.",
             ]
         )
 
@@ -923,7 +941,7 @@ def run_stage_a(
     results_path = Path(eval_cfg.get("output_results", "outputs_vlm/stage_a_results.md"))
     examples_path = Path(eval_cfg.get("output_examples", "outputs_vlm/stage_a_examples.md"))
     skip_sat = (
-        bool(eval_cfg.get("skip_satellite", True))
+        bool(eval_cfg.get("skip_satellite", False))
         if skip_satellite is None
         else skip_satellite
     )
