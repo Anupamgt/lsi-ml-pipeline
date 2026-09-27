@@ -12,12 +12,15 @@ from lsi_vlm.clients import (
     CacheKey,
     OllamaClient,
     VLMClient,
+    VLLMClient,
     append_cache_record,
     cache_path_for,
+    client_from_config,
     hash_tile_payload,
     load_cache_index,
     lookup_cache,
     make_client,
+    openai_vision_messages,
     prompt_hash,
 )
 from lsi_vlm.prompts import parse_vlm_response
@@ -218,6 +221,152 @@ def test_ollama_complete_once_posts_expected_payload(tmp_path: Path, monkeypatch
     # Second call hits cache
     result2 = client.complete([b"\x89PNG"], "Assess this tile.", tile_hash="tile-ollama")
     assert result2.cached is True
+
+
+def test_vllm_client_builds_openai_compatible_request(tmp_path: Path, monkeypatch):
+    import sys
+    import types
+
+    captured: dict = {}
+    body = json.dumps(
+        {
+            "class": "moderate",
+            "score": 55,
+            "key_factors": ["slope"],
+            "reason": "Stubbed vLLM reply.",
+        }
+    )
+
+    class _Msg:
+        content = body
+
+    class _Choice:
+        message = _Msg()
+
+    class _Resp:
+        choices = [_Choice()]
+
+    def _create(**kwargs):
+        captured["create"] = kwargs
+        return _Resp()
+
+    class _OpenAI:
+        def __init__(self, **kwargs):
+            captured["init"] = kwargs
+            self.chat = types.SimpleNamespace(
+                completions=types.SimpleNamespace(create=_create)
+            )
+
+    fake_openai = types.ModuleType("openai")
+    fake_openai.OpenAI = _OpenAI
+    monkeypatch.setitem(sys.modules, "openai", fake_openai)
+    monkeypatch.delenv("VLLM_API_KEY", raising=False)
+
+    client = VLLMClient(
+        model="Qwen/Qwen2.5-VL-7B-Instruct",
+        base_url="http://127.0.0.1:8000/v1",
+        timeout_s=600.0,
+        temperature=0.0,
+        seed=7,
+        guided_json=False,
+        cache_dir=tmp_path,
+        use_cache=False,
+        max_retries=1,
+    )
+    result = client.complete([b"\x89PNG"], "Assess this tile.", tile_hash="tile-vllm")
+    assert result.prediction is not None
+    assert captured["init"]["base_url"] == "http://127.0.0.1:8000/v1"
+    assert captured["init"]["api_key"] == "EMPTY"
+    assert captured["init"]["timeout"] == 600.0
+    create = captured["create"]
+    assert create["model"] == "Qwen/Qwen2.5-VL-7B-Instruct"
+    assert create["temperature"] == 0.0
+    assert create["seed"] == 7
+    assert "extra_body" not in create
+    content = create["messages"][0]["content"]
+    assert content[0]["type"] == "text"
+    assert content[1]["type"] == "image_url"
+    assert content[1]["image_url"]["url"].startswith("data:image/png;base64,")
+
+    guided = VLLMClient(
+        guided_json=True,
+        cache_dir=tmp_path,
+        use_cache=False,
+        max_retries=1,
+    )
+    guided.complete([b"\x89PNG"], "Assess.", tile_hash="tile-vllm-g")
+    assert "guided_json" in captured["create"]["extra_body"]
+
+
+def test_client_from_config_vllm_and_timeout_scoping(monkeypatch, tmp_path: Path):
+    import lsi_vlm.clients as clients_mod
+
+    seen: dict = {}
+
+    class _Dummy:
+        pass
+
+    def fake_make(backend, **kwargs):
+        seen["backend"] = backend
+        seen["kwargs"] = kwargs
+        return _Dummy()
+
+    monkeypatch.setattr(clients_mod, "make_client", fake_make)
+    clients_mod.client_from_config(
+        {
+            "model": {
+                "backend": "vllm",
+                "name": "Qwen/Qwen2.5-VL-7B-Instruct",
+                "vllm_base_url": "http://example.test/v1",
+                "timeout_s": 600,
+                "guided_json": False,
+                "seed": 1,
+                "cache_dir": str(tmp_path),
+                "use_cache": False,
+            }
+        }
+    )
+    assert seen["backend"] == "vllm"
+    assert seen["kwargs"]["base_url"] == "http://example.test/v1"
+    assert seen["kwargs"]["timeout_s"] == 600.0
+    assert seen["kwargs"]["guided_json"] is False
+    assert seen["kwargs"]["seed"] == 1
+
+    clients_mod.client_from_config(
+        {
+            "model": {
+                "backend": "openai",
+                "name": "gpt-4o",
+                "timeout_s": 600,
+                "cache_dir": str(tmp_path),
+                "use_cache": False,
+            }
+        }
+    )
+    assert seen["backend"] == "openai"
+    assert "timeout_s" not in seen["kwargs"]
+
+    clients_mod.client_from_config(
+        {
+            "model": {
+                "backend": "anthropic",
+                "name": "claude-sonnet-4-20250514",
+                "timeout_s": 600,
+                "cache_dir": str(tmp_path),
+                "use_cache": False,
+            }
+        }
+    )
+    assert seen["backend"] == "anthropic"
+    assert "timeout_s" not in seen["kwargs"]
+
+
+def test_openai_vision_messages_text_then_data_uri():
+    msgs = openai_vision_messages("hello", [b"\x89PNG"])
+    assert msgs[0]["role"] == "user"
+    content = msgs[0]["content"]
+    assert content[0] == {"type": "text", "text": "hello"}
+    assert content[1]["image_url"]["url"].startswith("data:image/png;base64,")
 
 
 def test_parse_vlm_response_exported_for_clients():

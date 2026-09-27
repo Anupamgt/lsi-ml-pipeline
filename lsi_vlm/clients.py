@@ -1,6 +1,6 @@
-"""Stage A VLM clients: Anthropic, Gemini, OpenAI, and local Ollama.
+"""Stage A VLM clients: Anthropic, Gemini, OpenAI, Ollama, and vLLM.
 
-Temperature is fixed at 0. Every call is cached under ``outputs_vlm/cache/*.jsonl``
+Temperature defaults to 0. Every call is cached under ``outputs_vlm/cache/*.jsonl``
 keyed by (tile hash, prompt hash, model). API keys come from environment
 variables only — never written to disk.
 """
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from lsi_vlm.prompts import VLMPrediction, parse_vlm_response
+from lsi_vlm.prompts import STAGE_A_RESPONSE_SCHEMA, VLMPrediction, parse_vlm_response
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ DEFAULT_RETRY_BACKOFF_S = 1.5
 ENV_ANTHROPIC = "ANTHROPIC_API_KEY"
 ENV_GEMINI = "GEMINI_API_KEY"
 ENV_OPENAI = "OPENAI_API_KEY"
+ENV_VLLM = "VLLM_API_KEY"
 
 # Prefer GEMINI_API_KEY; accept GOOGLE_API_KEY as a common alias (read-only).
 ENV_GOOGLE_ALIAS = "GOOGLE_API_KEY"
@@ -175,6 +176,7 @@ def append_cache_record(cache_file: Path, record: Mapping[str, Any]) -> None:
         "GEMINI_API_KEY",
         "OPENAI_API_KEY",
         "GOOGLE_API_KEY",
+        "VLLM_API_KEY",
     ):
         payload.pop(bad, None)
     with cache_file.open("a", encoding="utf-8") as fh:
@@ -214,6 +216,24 @@ def _guess_media_type(image: bytes | str | Path) -> str:
 
 def _b64(data: bytes) -> str:
     return base64.b64encode(data).decode("ascii")
+
+
+def openai_vision_messages(
+    prompt: str,
+    images: Sequence[bytes | str | Path],
+) -> list[dict[str, Any]]:
+    """OpenAI-compatible user message: text first, then data-URI images."""
+    content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for image in images:
+        data = _read_image_bytes(image)
+        media = _guess_media_type(image)
+        content.append(
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:{media};base64,{_b64(data)}"},
+            }
+        )
+    return [{"role": "user", "content": content}]
 
 
 # ---------------------------------------------------------------------------
@@ -490,20 +510,10 @@ class OpenAIClient(VLMClient):
             ) from exc
 
         client = OpenAI(api_key=self._api_key)
-        content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
-        for image in images:
-            data = _read_image_bytes(image)
-            media = _guess_media_type(image)
-            content.append(
-                {
-                    "type": "image_url",
-                    "image_url": {"url": f"data:{media};base64,{_b64(data)}"},
-                }
-            )
         resp = client.chat.completions.create(
             model=self.model,
             temperature=self.temperature,
-            messages=[{"role": "user", "content": content}],
+            messages=openai_vision_messages(prompt, images),
             max_tokens=512,
         )
         choice = resp.choices[0].message
@@ -562,6 +572,55 @@ class OllamaClient(VLMClient):
         return str(content or "").strip()
 
 
+class VLLMClient(VLMClient):
+    """OpenAI-compatible client for a remote vLLM server (Kaggle/Colab tunnel)."""
+
+    backend = "vllm"
+
+    def __init__(
+        self,
+        *,
+        model: str = "Qwen/Qwen2.5-VL-7B-Instruct",
+        base_url: str = "http://127.0.0.1:8000/v1",
+        timeout_s: float = 600.0,
+        guided_json: bool = False,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(model=model, **kwargs)
+        self.base_url = base_url.rstrip("/")
+        self.timeout_s = float(timeout_s)
+        self.guided_json = bool(guided_json)
+        self._api_key = os.environ.get(ENV_VLLM, "EMPTY")
+
+    def _complete_once(self, images: Sequence[bytes | str | Path], prompt: str) -> str:
+        try:
+            from openai import OpenAI
+        except ImportError as exc:
+            raise ImportError(
+                "openai is required for the vLLM backend. "
+                "Install with: pip install -e '.[vlm]'"
+            ) from exc
+
+        client = OpenAI(
+            base_url=self.base_url,
+            api_key=self._api_key,
+            timeout=self.timeout_s,
+        )
+        create_kwargs: dict[str, Any] = {
+            "model": self.model,
+            "temperature": self.temperature,
+            "messages": openai_vision_messages(prompt, images),
+            "max_tokens": 512,
+        }
+        if self.seed is not None:
+            create_kwargs["seed"] = self.seed
+        if self.guided_json:
+            create_kwargs["extra_body"] = {"guided_json": STAGE_A_RESPONSE_SCHEMA}
+        resp = client.chat.completions.create(**create_kwargs)
+        choice = resp.choices[0].message
+        return (choice.content or "").strip()
+
+
 BACKENDS = {
     "anthropic": AnthropicClient,
     "claude": AnthropicClient,
@@ -569,6 +628,7 @@ BACKENDS = {
     "google": GeminiClient,
     "openai": OpenAIClient,
     "ollama": OllamaClient,
+    "vllm": VLLMClient,
 }
 
 
@@ -587,7 +647,7 @@ def make_client(
     Parameters
     ----------
     backend:
-        One of ``anthropic``, ``gemini``, ``openai``, ``ollama``.
+        One of ``anthropic``, ``gemini``, ``openai``, ``ollama``, ``vllm``.
     model:
         Provider model id (defaults differ per backend).
     """
@@ -623,8 +683,16 @@ def client_from_config(cfg: Mapping[str, Any]) -> VLMClient:
     # Drop None model so backend defaults apply
     if kwargs["model"] is None:
         kwargs.pop("model")
-    if backend.lower() in ("ollama",) and model_cfg.get("ollama_base_url"):
+    backend_l = backend.lower()
+    if backend_l == "ollama" and model_cfg.get("ollama_base_url"):
         kwargs["base_url"] = model_cfg["ollama_base_url"]
-    if model_cfg.get("timeout_s") is not None:
+    if backend_l == "vllm":
+        if model_cfg.get("vllm_base_url"):
+            kwargs["base_url"] = model_cfg["vllm_base_url"]
+        if model_cfg.get("guided_json") is not None:
+            kwargs["guided_json"] = bool(model_cfg["guided_json"])
+    if model_cfg.get("seed") is not None:
+        kwargs["seed"] = int(model_cfg["seed"])
+    if backend_l in ("ollama", "vllm") and model_cfg.get("timeout_s") is not None:
         kwargs["timeout_s"] = float(model_cfg["timeout_s"])
     return make_client(backend, **kwargs)
