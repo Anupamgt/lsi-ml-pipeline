@@ -1,0 +1,1006 @@
+{
+  "locked": {
+    "rf": 0.8337,
+    "lr": 0.7707
+  },
+  "recommended": {
+    "encoding": "foldwise_fr",
+    "negatives": "region_r5",
+    "subset": "all_22",
+    "rf": {
+      "auc_mean": 0.7951790633608815,
+      "auc_sd": 0.014751159389069119,
+      "auc_p025": 0.7820041322314049,
+      "auc_p975": 0.8098760330578512,
+      "boot_lo": 0.6831153870519018,
+      "boot_hi": 0.9019765567851517,
+      "perm_p": 0.004975124378109453,
+      "median_seed": 2,
+      "median_auc": 0.7933884297520661,
+      "n_seeds": 3
+    },
+    "lr": {
+      "auc_mean": 0.787741046831956,
+      "auc_sd": 0.0074188611622563955,
+      "auc_p025": 0.779896694214876,
+      "auc_p975": 0.7932438016528925
+    }
+  },
+  "meta": {
+    "runtime_s": 388.4202410999569,
+    "alpha": 0.0,
+    "buffer_radius": 1000.0,
+    "region_buffer_m": 5000.0,
+    "min_sample_buffer_m": 500.0,
+    "seeds": 3,
+    "n_estimators": 20,
+    "pools": {
+      "all_22": {
+        "n_pos": 22,
+        "n_candidates": 4204,
+        "pos_y_max": 2637033.790230818,
+        "pos_y_min": 2583078.5187260695
+      },
+      "le_1km": {
+        "n_pos": 6,
+        "n_candidates": 372,
+        "pos_y_max": 2627022.737023788,
+        "pos_y_min": 2624351.1723860125
+      },
+      "le_5km": {
+        "n_pos": 16,
+        "n_candidates": 3138,
+        "pos_y_max": 2627022.737023788,
+        "pos_y_min": 2583078.5187260695
+      }
+    },
+    "n_experiments": 30
+  },
+  "fast": true,
+  "experiments": [
+    {
+      "name": "foldwise_fr|legacy|rf|all_22",
+      "encoding": "foldwise_fr",
+      "model": "rf",
+      "negatives": "legacy_draw",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 1,
+      "auc_mean": 0.8388429752066116,
+      "auc_sd": 0.0,
+      "auc_p025": 0.8388429752066116,
+      "auc_p975": 0.8388429752066116,
+      "median_seed": 42,
+      "median_auc": 0.8388429752066116,
+      "boot_mean": 0.8365116354029059,
+      "boot_lo": 0.6831362390350877,
+      "boot_hi": 0.950951754385965,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 56051.20976918191,
+      "notes": "Single historical pseudo-absence draw (seed 42)",
+      "seed_aucs": [
+        0.8388429752066116
+      ],
+      "seed_north_extent_m": [
+        56051.20976918191
+      ]
+    },
+    {
+      "name": "foldwise_fr|legacy|lr|all_22",
+      "encoding": "foldwise_fr",
+      "model": "lr",
+      "negatives": "legacy_draw",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 1,
+      "auc_mean": 0.8016528925619835,
+      "auc_sd": 0.0,
+      "auc_p025": 0.8016528925619835,
+      "auc_p975": 0.8016528925619835,
+      "median_seed": 42,
+      "median_auc": 0.8016528925619835,
+      "boot_mean": 0.7973547920291599,
+      "boot_lo": 0.6599295343137256,
+      "boot_hi": 0.925327134986226,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 56051.20976918191,
+      "notes": "Single historical pseudo-absence draw (seed 42)",
+      "seed_aucs": [
+        0.8016528925619835
+      ],
+      "seed_north_extent_m": [
+        56051.20976918191
+      ]
+    },
+    {
+      "name": "codes|legacy|rf|all_22",
+      "encoding": "codes",
+      "model": "rf",
+      "negatives": "legacy_draw",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 1,
+      "auc_mean": 0.8646694214876032,
+      "auc_sd": 0.0,
+      "auc_p025": 0.8646694214876032,
+      "auc_p975": 0.8646694214876032,
+      "median_seed": 42,
+      "median_auc": 0.8646694214876032,
+      "boot_mean": 0.8623105053523861,
+      "boot_lo": 0.7204341659298557,
+      "boot_hi": 0.9795806623931625,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 56051.20976918191,
+      "notes": "Single historical pseudo-absence draw (seed 42)",
+      "seed_aucs": [
+        0.8646694214876032
+      ],
+      "seed_north_extent_m": [
+        56051.20976918191
+      ]
+    },
+    {
+      "name": "codes|legacy|lr|all_22",
+      "encoding": "codes",
+      "model": "lr",
+      "negatives": "legacy_draw",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 1,
+      "auc_mean": 0.8202479338842975,
+      "auc_sd": 0.0,
+      "auc_p025": 0.8202479338842975,
+      "auc_p975": 0.8202479338842975,
+      "median_seed": 42,
+      "median_auc": 0.8202479338842975,
+      "boot_mean": 0.8143064943363402,
+      "boot_lo": 0.6567609219126247,
+      "boot_hi": 0.9286092866463681,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 56051.20976918191,
+      "notes": "Single historical pseudo-absence draw (seed 42)",
+      "seed_aucs": [
+        0.8202479338842975
+      ],
+      "seed_north_extent_m": [
+        56051.20976918191
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r1|rf|all_22",
+      "encoding": "foldwise_fr",
+      "model": "rf",
+      "negatives": "region_r1",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.7971763085399449,
+      "auc_sd": 0.08030211478056186,
+      "auc_p025": 0.7113119834710744,
+      "auc_p975": 0.846745867768595,
+      "median_seed": 1,
+      "median_auc": 0.8398760330578512,
+      "boot_mean": 0.8456544782127614,
+      "boot_lo": 0.715762741046832,
+      "boot_hi": 0.9455672998366013,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 951.2097691819072,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7045454545454546,
+        0.8398760330578512,
+        0.8471074380165289
+      ],
+      "seed_north_extent_m": [
+        2351.209769181907,
+        1151.2097691819072,
+        -648.7902308180928
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r1|lr|all_22",
+      "encoding": "foldwise_fr",
+      "model": "lr",
+      "negatives": "region_r1",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.7830578512396696,
+      "auc_sd": 0.008264462809917383,
+      "auc_p025": 0.775206611570248,
+      "auc_p975": 0.790909090909091,
+      "median_seed": 2,
+      "median_auc": 0.7830578512396695,
+      "boot_mean": 0.7806789125714273,
+      "boot_lo": 0.618705680641822,
+      "boot_hi": 0.925569358178054,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 951.2097691819072,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7913223140495869,
+        0.7747933884297521,
+        0.7830578512396695
+      ],
+      "seed_north_extent_m": [
+        2351.209769181907,
+        1151.2097691819072,
+        -648.7902308180928
+      ]
+    },
+    {
+      "name": "codes|region_r1|rf|all_22",
+      "encoding": "codes",
+      "model": "rf",
+      "negatives": "region_r1",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.7840909090909091,
+      "auc_sd": 0.04065840631023643,
+      "auc_p025": 0.7408057851239669,
+      "auc_p975": 0.812448347107438,
+      "median_seed": 1,
+      "median_auc": 0.8016528925619834,
+      "boot_mean": 0.8080008704449313,
+      "boot_lo": 0.6685450546520928,
+      "boot_hi": 0.9333333333333332,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 951.2097691819072,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7376033057851239,
+        0.8016528925619834,
+        0.8130165289256198
+      ],
+      "seed_north_extent_m": [
+        2351.209769181907,
+        1151.2097691819072,
+        -648.7902308180928
+      ]
+    },
+    {
+      "name": "codes|region_r1|lr|all_22",
+      "encoding": "codes",
+      "model": "lr",
+      "negatives": "region_r1",
+      "subset": "all_22",
+      "ratio": 1.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.7486225895316805,
+      "auc_sd": 0.015780219335247415,
+      "auc_p025": 0.7324380165289256,
+      "auc_p975": 0.7618801652892563,
+      "median_seed": 1,
+      "median_auc": 0.7520661157024794,
+      "boot_mean": 0.7558189228573994,
+      "boot_lo": 0.5768131121849288,
+      "boot_hi": 0.886345394736842,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 951.2097691819072,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7623966942148761,
+        0.7520661157024794,
+        0.731404958677686
+      ],
+      "seed_north_extent_m": [
+        2351.209769181907,
+        1151.2097691819072,
+        -648.7902308180928
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r5|rf|all_22",
+      "encoding": "foldwise_fr",
+      "model": "rf",
+      "negatives": "region_r5",
+      "subset": "all_22",
+      "ratio": 5.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.7951790633608815,
+      "auc_sd": 0.014751159389069119,
+      "auc_p025": 0.7820041322314049,
+      "auc_p975": 0.8098760330578512,
+      "median_seed": 2,
+      "median_auc": 0.7933884297520661,
+      "boot_mean": 0.7900776956625956,
+      "boot_lo": 0.6831153870519018,
+      "boot_hi": 0.9019765567851517,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2151.209769181907,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7814049586776859,
+        0.8107438016528925,
+        0.7933884297520661
+      ],
+      "seed_north_extent_m": [
+        4151.209769181907,
+        1751.2097691819072,
+        551.2097691819072
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r5|lr|all_22",
+      "encoding": "foldwise_fr",
+      "model": "lr",
+      "negatives": "region_r5",
+      "subset": "all_22",
+      "ratio": 5.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.787741046831956,
+      "auc_sd": 0.0074188611622563955,
+      "auc_p025": 0.779896694214876,
+      "auc_p975": 0.7932438016528925,
+      "median_seed": 1,
+      "median_auc": 0.790495867768595,
+      "boot_mean": 0.7882902351891252,
+      "boot_lo": 0.6287037037037038,
+      "boot_hi": 0.9225220458553792,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2151.209769181907,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7793388429752065,
+        0.790495867768595,
+        0.7933884297520661
+      ],
+      "seed_north_extent_m": [
+        4151.209769181907,
+        1751.2097691819072,
+        551.2097691819072
+      ]
+    },
+    {
+      "name": "codes|region_r5|rf|all_22",
+      "encoding": "codes",
+      "model": "rf",
+      "negatives": "region_r5",
+      "subset": "all_22",
+      "ratio": 5.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.7860881542699726,
+      "auc_sd": 0.022406006318403022,
+      "auc_p025": 0.7638946280991735,
+      "auc_p975": 0.8062913223140497,
+      "median_seed": 2,
+      "median_auc": 0.7884297520661158,
+      "boot_mean": 0.7870310901986669,
+      "boot_lo": 0.6504700413223141,
+      "boot_hi": 0.9074912049949292,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2151.209769181907,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7626033057851239,
+        0.8072314049586777,
+        0.7884297520661158
+      ],
+      "seed_north_extent_m": [
+        4151.209769181907,
+        1751.2097691819072,
+        551.2097691819072
+      ]
+    },
+    {
+      "name": "codes|region_r5|lr|all_22",
+      "encoding": "codes",
+      "model": "lr",
+      "negatives": "region_r5",
+      "subset": "all_22",
+      "ratio": 5.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.7947658402203857,
+      "auc_sd": 0.041190561308566576,
+      "auc_p025": 0.7529958677685951,
+      "auc_p975": 0.8303305785123967,
+      "median_seed": 1,
+      "median_auc": 0.8020661157024793,
+      "boot_mean": 0.7991232915640625,
+      "boot_lo": 0.640662475798934,
+      "boot_hi": 0.9318259171273243,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2151.209769181907,
+      "notes": "all 22 points",
+      "seed_aucs": [
+        0.7504132231404959,
+        0.8020661157024793,
+        0.8318181818181818
+      ],
+      "seed_north_extent_m": [
+        4151.209769181907,
+        1751.2097691819072,
+        551.2097691819072
+      ]
+    },
+    {
+      "name": "neighbourhood|foldwise_fr|region_r5|rf|all_22",
+      "encoding": "neighbourhood_foldwise_fr",
+      "model": "rf",
+      "negatives": "region_r5",
+      "subset": "all_22",
+      "ratio": 5.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.8484159779614325,
+      "auc_sd": 0.02104634066176915,
+      "auc_p025": 0.8261673553719008,
+      "auc_p975": 0.8640495867768596,
+      "median_seed": 1,
+      "median_auc": 0.856198347107438,
+      "boot_mean": 0.8550665321632672,
+      "boot_lo": 0.7182803355283569,
+      "boot_hi": 0.9607321919421975,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2151.209769181907,
+      "notes": "Modal class within r=min(accuracy, 5 km); negative radii drawn from the positive radius distribution",
+      "seed_aucs": [
+        0.8245867768595041,
+        0.856198347107438,
+        0.8644628099173555
+      ],
+      "seed_north_extent_m": [
+        4151.209769181907,
+        1751.2097691819072,
+        551.2097691819072
+      ]
+    },
+    {
+      "name": "neighbourhood|foldwise_fr|region_r5|lr|all_22",
+      "encoding": "neighbourhood_foldwise_fr",
+      "model": "lr",
+      "negatives": "region_r5",
+      "subset": "all_22",
+      "ratio": 5.0,
+      "n_pos": 22,
+      "n_seeds": 3,
+      "auc_mean": 0.8181129476584023,
+      "auc_sd": 0.00822390184329353,
+      "auc_p025": 0.8115805785123968,
+      "auc_p975": 0.8266942148760329,
+      "median_seed": 1,
+      "median_auc": 0.815702479338843,
+      "boot_mean": 0.8156585764483983,
+      "boot_lo": 0.675917783148361,
+      "boot_hi": 0.9273731289047319,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2151.209769181907,
+      "notes": "Modal class within r=min(accuracy, 5 km); negative radii drawn from the positive radius distribution",
+      "seed_aucs": [
+        0.8272727272727272,
+        0.815702479338843,
+        0.8113636363636365
+      ],
+      "seed_north_extent_m": [
+        4151.209769181907,
+        1751.2097691819072,
+        551.2097691819072
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r1|rf|le_1km",
+      "encoding": "foldwise_fr",
+      "model": "rf",
+      "negatives": "region_r1",
+      "subset": "le_1km",
+      "ratio": 1.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.925925925925926,
+      "auc_sd": 0.03207501495497919,
+      "auc_p025": 0.8916666666666667,
+      "auc_p975": 0.9444444444444445,
+      "median_seed": 0,
+      "median_auc": 0.9444444444444444,
+      "boot_mean": 0.9387233195045696,
+      "boot_lo": 0.7423412698412699,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3562.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        0.9444444444444444,
+        0.888888888888889,
+        0.9444444444444445
+      ],
+      "seed_north_extent_m": [
+        3962.2629762119614,
+        3962.2629762119614,
+        2762.2629762119614
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r1|lr|le_1km",
+      "encoding": "foldwise_fr",
+      "model": "lr",
+      "negatives": "region_r1",
+      "subset": "le_1km",
+      "ratio": 1.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.9537037037037037,
+      "auc_sd": 0.080187537387448,
+      "auc_p025": 0.8680555555555556,
+      "auc_p975": 1.0,
+      "median_seed": 0,
+      "median_auc": 1.0,
+      "boot_mean": 1.0,
+      "boot_lo": 1.0,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3562.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        1.0,
+        1.0,
+        0.8611111111111112
+      ],
+      "seed_north_extent_m": [
+        3962.2629762119614,
+        3962.2629762119614,
+        2762.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r1|rf|le_1km",
+      "encoding": "codes",
+      "model": "rf",
+      "negatives": "region_r1",
+      "subset": "le_1km",
+      "ratio": 1.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.9583333333333334,
+      "auc_sd": 0.03674654598700824,
+      "auc_p025": 0.9312499999999999,
+      "auc_p975": 0.9972222222222222,
+      "median_seed": 2,
+      "median_auc": 0.9444444444444444,
+      "boot_mean": 0.9495848063973064,
+      "boot_lo": 0.8125,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3562.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        1.0,
+        0.9305555555555555,
+        0.9444444444444444
+      ],
+      "seed_north_extent_m": [
+        3962.2629762119614,
+        3962.2629762119614,
+        2762.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r1|lr|le_1km",
+      "encoding": "codes",
+      "model": "lr",
+      "negatives": "region_r1",
+      "subset": "le_1km",
+      "ratio": 1.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.9444444444444445,
+      "auc_sd": 0.0962250448649376,
+      "auc_p025": 0.8416666666666667,
+      "auc_p975": 1.0,
+      "median_seed": 0,
+      "median_auc": 1.0,
+      "boot_mean": 1.0,
+      "boot_lo": 1.0,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3562.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        1.0,
+        1.0,
+        0.8333333333333334
+      ],
+      "seed_north_extent_m": [
+        3962.2629762119614,
+        3962.2629762119614,
+        2762.2629762119614
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r5|rf|le_1km",
+      "encoding": "foldwise_fr",
+      "model": "rf",
+      "negatives": "region_r5",
+      "subset": "le_1km",
+      "ratio": 5.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.9712962962962962,
+      "auc_sd": 0.035717225040714645,
+      "auc_p025": 0.9333333333333333,
+      "auc_p975": 0.9966666666666667,
+      "median_seed": 1,
+      "median_auc": 0.9861111111111112,
+      "boot_mean": 0.9857694263316346,
+      "boot_lo": 0.9397003777472527,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3962.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        0.9305555555555556,
+        0.9861111111111112,
+        0.9972222222222222
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        3962.2629762119614,
+        3362.2629762119614
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r5|lr|le_1km",
+      "encoding": "foldwise_fr",
+      "model": "lr",
+      "negatives": "region_r5",
+      "subset": "le_1km",
+      "ratio": 5.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.9703703703703703,
+      "auc_sd": 0.051320023927966744,
+      "auc_p025": 0.9155555555555556,
+      "auc_p975": 1.0,
+      "median_seed": 1,
+      "median_auc": 1.0,
+      "boot_mean": 1.0,
+      "boot_lo": 0.9999999999999999,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3962.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        0.9111111111111111,
+        1.0,
+        1.0
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        3962.2629762119614,
+        3362.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r5|rf|le_1km",
+      "encoding": "codes",
+      "model": "rf",
+      "negatives": "region_r5",
+      "subset": "le_1km",
+      "ratio": 5.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.9814814814814815,
+      "auc_sd": 0.03207501495497923,
+      "auc_p025": 0.9472222222222222,
+      "auc_p975": 1.0,
+      "median_seed": 1,
+      "median_auc": 1.0,
+      "boot_mean": 1.0,
+      "boot_lo": 0.9999999999999999,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3962.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        0.9444444444444444,
+        1.0,
+        1.0
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        3962.2629762119614,
+        3362.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r5|lr|le_1km",
+      "encoding": "codes",
+      "model": "lr",
+      "negatives": "region_r5",
+      "subset": "le_1km",
+      "ratio": 5.0,
+      "n_pos": 6,
+      "n_seeds": 3,
+      "auc_mean": 0.9611111111111111,
+      "auc_sd": 0.06735753140545629,
+      "auc_p025": 0.8891666666666668,
+      "auc_p975": 1.0,
+      "median_seed": 1,
+      "median_auc": 1.0,
+      "boot_mean": 1.0,
+      "boot_lo": 0.9999999999999999,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 3962.2629762119614,
+      "notes": "location_accuracy \u2264 1 km (n=6; sensitivity only)",
+      "seed_aucs": [
+        0.8833333333333334,
+        1.0,
+        1.0
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        3962.2629762119614,
+        3362.2629762119614
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r1|rf|le_5km",
+      "encoding": "foldwise_fr",
+      "model": "rf",
+      "negatives": "region_r1",
+      "subset": "le_5km",
+      "ratio": 1.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.84375,
+      "auc_sd": 0.06139153767774106,
+      "auc_p025": 0.7783203125,
+      "auc_p975": 0.8859375,
+      "median_seed": 1,
+      "median_auc": 0.87109375,
+      "boot_mean": 0.8672768041530753,
+      "boot_lo": 0.6862570028011205,
+      "boot_hi": 1.0,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2162.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.7734375,
+        0.87109375,
+        0.88671875
+      ],
+      "seed_north_extent_m": [
+        3362.2629762119614,
+        2162.2629762119614,
+        962.2629762119614
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r1|lr|le_5km",
+      "encoding": "foldwise_fr",
+      "model": "lr",
+      "negatives": "region_r1",
+      "subset": "le_5km",
+      "ratio": 1.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.7890625,
+      "auc_sd": 0.01790068630842125,
+      "auc_p025": 0.7740234375,
+      "auc_p975": 0.807421875,
+      "median_seed": 0,
+      "median_auc": 0.78515625,
+      "boot_mean": 0.7828617105269089,
+      "boot_lo": 0.625,
+      "boot_hi": 0.928696986607143,
+      "perm_p": 0.009950248756218905,
+      "mean_neg_north_extent_m": 2162.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.78515625,
+        0.80859375,
+        0.7734375
+      ],
+      "seed_north_extent_m": [
+        3362.2629762119614,
+        2162.2629762119614,
+        962.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r1|rf|le_5km",
+      "encoding": "codes",
+      "model": "rf",
+      "negatives": "region_r1",
+      "subset": "le_5km",
+      "ratio": 1.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.8424479166666666,
+      "auc_sd": 0.021952754296988754,
+      "auc_p025": 0.81982421875,
+      "auc_p975": 0.86064453125,
+      "median_seed": 2,
+      "median_auc": 0.84765625,
+      "boot_mean": 0.8390296301367502,
+      "boot_lo": 0.6850446264262056,
+      "boot_hi": 0.949366383272059,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2162.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.818359375,
+        0.861328125,
+        0.84765625
+      ],
+      "seed_north_extent_m": [
+        3362.2629762119614,
+        2162.2629762119614,
+        962.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r1|lr|le_5km",
+      "encoding": "codes",
+      "model": "lr",
+      "negatives": "region_r1",
+      "subset": "le_5km",
+      "ratio": 1.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.8033854166666666,
+      "auc_sd": 0.05528873371240142,
+      "auc_p025": 0.7697265625,
+      "auc_p975": 0.8625,
+      "median_seed": 0,
+      "median_auc": 0.7734375,
+      "boot_mean": 0.7705628006765258,
+      "boot_lo": 0.5842566636029412,
+      "boot_hi": 0.9256664332399628,
+      "perm_p": 0.009950248756218905,
+      "mean_neg_north_extent_m": 2162.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.7734375,
+        0.8671875,
+        0.76953125
+      ],
+      "seed_north_extent_m": [
+        3362.2629762119614,
+        2162.2629762119614,
+        962.2629762119614
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r5|rf|le_5km",
+      "encoding": "foldwise_fr",
+      "model": "rf",
+      "negatives": "region_r5",
+      "subset": "le_5km",
+      "ratio": 5.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.8536458333333332,
+      "auc_sd": 0.010925868070728184,
+      "auc_p025": 0.84552734375,
+      "auc_p975": 0.8651953124999999,
+      "median_seed": 0,
+      "median_auc": 0.849609375,
+      "boot_mean": 0.8533692915348254,
+      "boot_lo": 0.7176090161803118,
+      "boot_hi": 0.9495411706349207,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2962.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.849609375,
+        0.8453125,
+        0.866015625
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        2762.2629762119614,
+        1562.2629762119614
+      ]
+    },
+    {
+      "name": "foldwise_fr|region_r5|lr|le_5km",
+      "encoding": "foldwise_fr",
+      "model": "lr",
+      "negatives": "region_r5",
+      "subset": "le_5km",
+      "ratio": 5.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.7593749999999999,
+      "auc_sd": 0.05192227702597888,
+      "auc_p025": 0.7058203125,
+      "auc_p975": 0.8023046875,
+      "median_seed": 0,
+      "median_auc": 0.771875,
+      "boot_mean": 0.7661599395317512,
+      "boot_lo": 0.621010101010101,
+      "boot_hi": 0.9082794057794058,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2962.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.771875,
+        0.70234375,
+        0.8039062499999999
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        2762.2629762119614,
+        1562.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r5|rf|le_5km",
+      "encoding": "codes",
+      "model": "rf",
+      "negatives": "region_r5",
+      "subset": "le_5km",
+      "ratio": 5.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.8716145833333333,
+      "auc_sd": 0.03700506172267461,
+      "auc_p025": 0.8433984375,
+      "auc_p975": 0.91056640625,
+      "median_seed": 0,
+      "median_auc": 0.8589843749999999,
+      "boot_mean": 0.8633541460231965,
+      "boot_lo": 0.7333104148652929,
+      "boot_hi": 0.9628063026500526,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2962.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.8589843749999999,
+        0.842578125,
+        0.9132812499999999
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        2762.2629762119614,
+        1562.2629762119614
+      ]
+    },
+    {
+      "name": "codes|region_r5|lr|le_5km",
+      "encoding": "codes",
+      "model": "lr",
+      "negatives": "region_r5",
+      "subset": "le_5km",
+      "ratio": 5.0,
+      "n_pos": 16,
+      "n_seeds": 3,
+      "auc_mean": 0.8210937500000001,
+      "auc_sd": 0.04001190008531838,
+      "auc_p025": 0.7787890625,
+      "auc_p975": 0.85078125,
+      "median_seed": 0,
+      "median_auc": 0.8359375,
+      "boot_mean": 0.836359696007057,
+      "boot_lo": 0.7115040953090097,
+      "boot_hi": 0.9366575132438587,
+      "perm_p": 0.004975124378109453,
+      "mean_neg_north_extent_m": 2962.2629762119614,
+      "notes": "location_accuracy \u2264 5 km (n=16)",
+      "seed_aucs": [
+        0.8359375,
+        0.8515625,
+        0.77578125
+      ],
+      "seed_north_extent_m": [
+        4562.262976211961,
+        2762.2629762119614,
+        1562.2629762119614
+      ]
+    }
+  ]
+}
