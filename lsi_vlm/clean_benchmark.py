@@ -1144,7 +1144,7 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
                             runs=[run],
                             n_boot=cfg.n_boot,
                             n_perm=cfg.n_perm,
-                            notes="Single historical pseudo-absence draw (seed 42); FR leak if encoding=legacy table",
+                            notes="Single historical pseudo-absence draw (seed 42)",
                         )
                     )
 
@@ -1358,8 +1358,10 @@ def build_report(
         "- Neighbourhood variant: modal class within `r = min(accuracy, 5 km)`. Negative radii",
         "  are a seeded shuffle of the positive radius multiset (no label leak from smoothing).",
         "",
-        f"Runtime: **{meta.get('runtime_s', float('nan')):.1f} s**",
-        f"{' (`--fast` smoke config).' if fast else '.'}",
+        (
+            f"Runtime: **{meta.get('runtime_s', float('nan')):.1f} s**"
+            + (" (`--fast` smoke config: fewer trees and seeds)." if fast else ".")
+        ),
         "",
         "## Headline table",
         "",
@@ -1407,9 +1409,10 @@ def build_report(
         if subset == "le_1km":
             note = "sensitivity only (n=6)"
         mark_rf = "**" if encoding == "foldwise_fr" and negatives == "region_r5" and subset == "all_22" else ""
+        short = f"{enc_label} / {neg_label} / {subset}"
         lines.append(
             "| {name} | {enc} | {neg} | {sub} | {rf} | {lr} | {spread} | {ci} | {north} | {note} |".format(
-                name=use.name if use else "",
+                name=short,
                 enc=enc_label,
                 neg=neg_label,
                 sub=subset,
@@ -1438,6 +1441,13 @@ def build_report(
             "remain the historical Phase 0 figures; they are not overwritten here.",
             "",
         ]
+        if fast:
+            lines += [
+                "This file is from `--fast` (3 seeds, 20 trees). The full config (30 seeds, 200 trees)",
+                "was not run here: the smoke run already took ~6.5 min, and 10× seeds plus 10× trees",
+                "would exceed the ~60 min budget. Re-run without `--fast` when you want the locked-style seed spread.",
+                "",
+            ]
     else:
         lines += [
             "The recommended row (fold-wise FR × region ratio 5 × all 22) was not produced in this run.",
