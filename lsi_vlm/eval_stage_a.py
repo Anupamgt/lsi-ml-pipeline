@@ -121,6 +121,8 @@ class AblationRunResult:
     auc_class: float | None
     predictions: list[PointPrediction] = field(default_factory=list)
     used_mock: bool = False
+    auc_score_ci: tuple[float, float] | None = None
+    auc_score_p: float | None = None
 
 
 class MockVLMClient(VLMClient):
@@ -219,6 +221,86 @@ def _safe_auc(y_true: Sequence[int], y_score: Sequence[float]) -> float | None:
         return float(roc_auc_score(y, s))
     except ValueError:
         return None
+
+
+def bootstrap_auc_ci(
+    y_true: Sequence[int],
+    y_score: Sequence[float],
+    *,
+    n_boot: int = 2000,
+    seed: int = 0,
+    alpha: float = 0.05,
+) -> tuple[float, float] | None:
+    """Bootstrap 95% CI for ROC-AUC by resampling (y, score) pairs."""
+    y = np.asarray(list(y_true), dtype=int)
+    s = np.asarray(list(y_score), dtype=float)
+    if y.size < 2 or len(np.unique(y)) < 2:
+        return None
+    rng = np.random.default_rng(seed)
+    aucs: list[float] = []
+    n = int(y.size)
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        yi = y[idx]
+        if len(np.unique(yi)) < 2:
+            continue
+        try:
+            aucs.append(float(roc_auc_score(yi, s[idx])))
+        except ValueError:
+            continue
+    if len(aucs) < 20:
+        return None
+    lo = float(np.percentile(aucs, 100.0 * alpha / 2.0))
+    hi = float(np.percentile(aucs, 100.0 * (1.0 - alpha / 2.0)))
+    return lo, hi
+
+
+def permutation_auc_pvalue(
+    y_true: Sequence[int],
+    y_score: Sequence[float],
+    *,
+    n_perm: int = 2000,
+    seed: int = 0,
+) -> float | None:
+    """One-sided permutation p-value: P(AUC_perm >= AUC_obs)."""
+    y = np.asarray(list(y_true), dtype=int)
+    s = np.asarray(list(y_score), dtype=float)
+    observed = _safe_auc(y, s)
+    if observed is None:
+        return None
+    rng = np.random.default_rng(seed)
+    count = 0
+    valid = 0
+    y_perm = y.copy()
+    for _ in range(n_perm):
+        rng.shuffle(y_perm)
+        auc = _safe_auc(y_perm, s)
+        if auc is None:
+            continue
+        valid += 1
+        if auc >= observed:
+            count += 1
+    if valid == 0:
+        return None
+    return (count + 1) / (valid + 1)
+
+
+def score_uncertainty(
+    preds: Sequence[PointPrediction],
+    *,
+    n_boot: int = 2000,
+    n_perm: int = 2000,
+    seed: int = 0,
+) -> tuple[tuple[float, float] | None, float | None]:
+    ok = [p for p in preds if p.error is None]
+    if not ok:
+        return None, None
+    y = [p.target for p in ok]
+    scores = [p.score for p in ok]
+    return (
+        bootstrap_auc_ci(y, scores, n_boot=n_boot, seed=seed),
+        permutation_auc_pvalue(y, scores, n_perm=n_perm, seed=seed),
+    )
 
 
 def score_predictions(
@@ -518,6 +600,8 @@ def run_ablation(
     imagery_end: str | None,
     event_dates: Mapping[int, str],
     used_mock: bool,
+    n_boot: int = 2000,
+    n_perm: int = 2000,
 ) -> AblationRunResult:
     preds: list[PointPrediction] = []
     for tile in tiles:
@@ -535,6 +619,7 @@ def run_ablation(
             )
         )
     auc_score, auc_class = score_predictions(preds)
+    ci, p_val = score_uncertainty(preds, n_boot=n_boot, n_perm=n_perm)
     n_errors = sum(1 for p in preds if p.error is not None)
     return AblationRunResult(
         ablation=name,
@@ -548,6 +633,8 @@ def run_ablation(
         auc_class=auc_class,
         predictions=preds,
         used_mock=used_mock,
+        auc_score_ci=ci,
+        auc_score_p=p_val,
     )
 
 
@@ -583,6 +670,8 @@ def summarize_ablations(
             "auc_class_runs": class_vals,
             "used_mock": any(r.used_mock for r in runs),
             "n_errors_total": sum(r.n_errors for r in runs),
+            "auc_score_ci": next((r.auc_score_ci for r in runs if r.auc_score_ci), None),
+            "auc_score_p": next((r.auc_score_p for r in runs if r.auc_score_p is not None), None),
         }
     return summary
 
@@ -622,14 +711,19 @@ def write_results_md(
         "Primary reportable VLM row is the **no-LSI** ablation (honest baseline; "
         "with-LSI can read FR zones back from the image).",
         "",
-        "| System | Ablation | AUC (`score`) | AUC (ordinal `class`) | Notes |",
-        "|---|---|---|---|---|",
-        f"| RF (locked) | — | **{rf_auc:.4f}** | — | buffered LOOCV |",
-        f"| LR (locked) | — | **{lr_auc:.4f}** | — | buffered LOOCV |",
+        "| System | Ablation | AUC (`score`) [95% CI] | perm. *p* | AUC (ordinal `class`) | Notes |",
+        "|---|---|---|---|---|---|",
+        f"| RF (locked) | — | **{rf_auc:.4f}** | — | — | buffered LOOCV |",
+        f"| LR (locked) | — | **{lr_auc:.4f}** | — | — | buffered LOOCV |",
     ]
 
     for name, s in summary.items():
         score_s = _mean_std(s["auc_score_runs"])
+        ci = s.get("auc_score_ci")
+        if ci:
+            score_s = f"{score_s} [{ci[0]:.3f}, {ci[1]:.3f}]"
+        p_val = s.get("auc_score_p")
+        p_s = "n/a" if p_val is None else f"{p_val:.3f}"
         class_s = _mean_std(s["auc_class_runs"])
         note_bits = []
         if name == honest_ablation:
@@ -639,7 +733,17 @@ def write_results_md(
         if s.get("n_errors_total"):
             note_bits.append(f"parse/request errors={s['n_errors_total']}")
         notes = "; ".join(note_bits) if note_bits else ""
-        lines.append(f"| VLM | `{name}` | {score_s} | {class_s} | {notes} |")
+        lines.append(f"| VLM | `{name}` | {score_s} | {p_s} | {class_s} | {notes} |")
+
+    lines.extend(
+        [
+            "",
+            "Bootstrap 95% CIs resample the 44 (label, score) pairs (`n_boot=2000`). "
+            "Permutation *p* is one-sided P(AUC_perm ≥ AUC_obs) with add-one smoothing. "
+            "With n=44 and near-constant scores the interval is wide — do not over-read a "
+            "point estimate of 0.41 or 0.69.",
+        ]
+    )
 
     lines.extend(
         [
@@ -933,6 +1037,8 @@ def run_stage_a(
                 imagery_end=imagery_end,
                 event_dates=event_dates,
                 used_mock=used_mock,
+                n_boot=200 if (dry_run or used_mock) else 2000,
+                n_perm=200 if (dry_run or used_mock) else 2000,
             )
             all_results.append(run)
 

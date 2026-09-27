@@ -13,8 +13,10 @@ from lsi_vlm.eval_stage_a import (
     LOCKED_RF_AUC,
     MockVLMClient,
     PointPrediction,
+    bootstrap_auc_ci,
     flag_post_event,
     load_config,
+    permutation_auc_pvalue,
     repo_relative_posix,
     run_stage_a,
     score_predictions,
@@ -127,6 +129,30 @@ def test_score_predictions_auc_perfect_and_none():
         PointPrediction(1, 1, 90.0, "very_high", 4.0, "{}"),
     ]
     assert score_predictions(only_pos) == (None, None)
+
+
+def test_bootstrap_ci_and_permutation_pvalue_on_synthetic_scores():
+    y = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
+    perfect = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+    ci = bootstrap_auc_ci(y, perfect, n_boot=400, seed=0)
+    assert ci is not None
+    lo, hi = ci
+    assert 0.0 <= lo <= hi <= 1.0
+    assert lo >= 0.7
+    p_good = permutation_auc_pvalue(y, perfect, n_perm=400, seed=0)
+    assert p_good is not None
+    assert p_good < 0.05
+
+    chance = [50] * 10
+    ci_ch = bootstrap_auc_ci(y, chance, n_boot=400, seed=1)
+    assert ci_ch is not None
+    assert ci_ch[0] <= 0.5 <= ci_ch[1]
+    p_ch = permutation_auc_pvalue(y, chance, n_perm=400, seed=1)
+    assert p_ch is not None
+    assert p_ch > 0.2
+
+    assert bootstrap_auc_ci([1, 1, 1], [10, 20, 30], n_boot=50) is None
+    assert permutation_auc_pvalue([1, 1, 1], [10, 20, 30], n_perm=50) is None
 
 
 def test_flag_post_event():
