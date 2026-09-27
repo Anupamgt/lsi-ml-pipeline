@@ -12,6 +12,7 @@ from lsi_vlm.eval_stage_a import (
     LOCKED_LR_AUC,
     LOCKED_RF_AUC,
     AblationRunResult,
+    BackendUnavailableError,
     MockVLMClient,
     PointPrediction,
     bootstrap_auc_ci,
@@ -19,6 +20,7 @@ from lsi_vlm.eval_stage_a import (
     load_config,
     permutation_auc_pvalue,
     repo_relative_posix,
+    resolve_vllm_base_url,
     run_stage_a,
     score_predictions,
     summarize_ablations,
@@ -84,7 +86,8 @@ def test_config_eval_and_tiles_sections():
     assert set(tcfg.satellite["months"]) == {11, 12, 1, 2}
     assert tcfg.include_lsi_overlay is False
     # Prompt / model sections preserved for sibling agents
-    assert cfg["model"]["backend"] == "ollama"
+    assert cfg["model"]["backend"] == "vllm"
+    assert cfg["model"]["name"] == "Qwen/Qwen2.5-VL-7B-Instruct"
     assert "prompt" in cfg
 
 
@@ -166,6 +169,32 @@ def test_flag_post_event():
 def test_config_skip_satellite_default_is_false():
     cfg = load_config(CONFIG)
     assert cfg["eval"]["skip_satellite"] is False
+
+
+def test_vllm_url_flag_beats_env_beats_config(monkeypatch):
+    cfg = {"vllm_base_url": "http://from-config/v1"}
+    monkeypatch.delenv("VLLM_BASE_URL", raising=False)
+    assert resolve_vllm_base_url(cfg) == "http://from-config/v1"
+    monkeypatch.setenv("VLLM_BASE_URL", "http://from-env/v1")
+    assert resolve_vllm_base_url(cfg) == "http://from-env/v1"
+    assert (
+        resolve_vllm_base_url(cfg, cli_url="http://from-cli/v1") == "http://from-cli/v1"
+    )
+
+
+def test_unreachable_vllm_raises_not_mock(tiny_config: Path, monkeypatch):
+    monkeypatch.setattr(
+        "lsi_vlm.eval_stage_a._vllm_available",
+        lambda *a, **k: False,
+    )
+    with pytest.raises(BackendUnavailableError, match="vLLM"):
+        run_stage_a(
+            tiny_config,
+            backend="vllm",
+            dry_run=False,
+            max_points=2,
+            skip_satellite=True,
+        )
 
 
 def test_stability_note_n_repeats_one_does_not_claim_variance():

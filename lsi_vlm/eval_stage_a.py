@@ -4,13 +4,12 @@ Score VLM ``score`` and ordinal ``class`` vs ``target`` on the 44 Aizawl points,
 with ablations (LSI overlay / numbers / imagery flags), repeat-run variance,
 and markdown reports next to locked RF **0.8337** / LR **0.7707**.
 
-CLI (default free path)::
+CLI (default: vLLM over an OpenAI-compatible URL)::
 
-    python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --backend ollama
+    python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --backend vllm --vllm-url <tunnel>/v1
 
-If Ollama / API keys are unavailable, the harness falls back to a dry-run
-``mock`` backend and still writes a results skeleton. Live AUCs need a real
-backend — see ``outputs_vlm/stage_a_results.md``.
+Live backends (vllm / ollama / anthropic / gemini / openai) fail loudly if
+unreachable. Mock only with ``--dry-run`` or ``--backend mock``.
 """
 
 from __future__ import annotations
@@ -18,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import re
 import statistics
 import sys
@@ -66,6 +66,79 @@ LOCKED_RF_AUC = 0.8337
 LOCKED_LR_AUC = 0.7707
 
 CLASS_TO_ORDINAL = {c: float(i) for i, c in enumerate(SUSCEPTIBILITY_CLASSES)}
+
+LIVE_BACKENDS = frozenset(
+    {"ollama", "vllm", "anthropic", "claude", "gemini", "google", "openai"}
+)
+
+
+class BackendUnavailableError(RuntimeError):
+    """Live backend missing, unreachable, or model not listed — do not mock."""
+
+
+def resolve_vllm_base_url(
+    model_cfg: Mapping[str, Any],
+    *,
+    cli_url: str | None = None,
+) -> str:
+    """CLI ``--vllm-url`` > env ``VLLM_BASE_URL`` > config ``vllm_base_url``."""
+    if cli_url:
+        return str(cli_url).rstrip("/")
+    env = os.environ.get("VLLM_BASE_URL")
+    if env:
+        return env.rstrip("/")
+    return str(model_cfg.get("vllm_base_url") or "http://127.0.0.1:8000/v1").rstrip("/")
+
+
+def _vllm_server_root(base_url: str) -> str:
+    root = base_url.rstrip("/")
+    if root.endswith("/v1"):
+        root = root[:-3]
+    return root.rstrip("/")
+
+
+def _http_get_json(url: str, timeout_s: float = 5.0) -> dict[str, Any] | None:
+    try:
+        import httpx
+    except ImportError:
+        import urllib.request
+
+        try:
+            req = urllib.request.Request(url, method="GET")
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            return None
+    try:
+        with httpx.Client(timeout=timeout_s) as client:
+            resp = client.get(url)
+            if not resp.is_success:
+                return None
+            return resp.json()
+    except Exception:
+        return None
+
+
+def _vllm_available(
+    base_url: str,
+    model: str | None = None,
+    timeout_s: float = 5.0,
+) -> bool:
+    payload = _http_get_json(f"{base_url.rstrip('/')}/models", timeout_s=timeout_s)
+    if not payload:
+        return False
+    ids = [str(m.get("id")) for m in payload.get("data") or [] if m.get("id")]
+    if model and ids and model not in ids:
+        logger.error("vLLM at %s does not list model %s (have %s)", base_url, model, ids)
+        return False
+    return True
+
+
+def _vllm_version(base_url: str, timeout_s: float = 5.0) -> str | None:
+    payload = _http_get_json(f"{_vllm_server_root(base_url)}/version", timeout_s=timeout_s)
+    if not payload:
+        return None
+    return str(payload.get("version") or payload.get("vllm_version") or payload)
 
 
 def _ollama_available(base_url: str = "http://127.0.0.1:11434", timeout_s: float = 2.0) -> bool:
@@ -451,21 +524,19 @@ def resolve_client(
     cache_dir: Path,
     use_cache: bool,
     seed: int | None = None,
+    vllm_url: str | None = None,
 ) -> tuple[VLMClient, bool]:
     model_cfg = dict(cfg.get("model") or {})
     name = backend.strip().lower()
     model_name = model_cfg.get("name") or model_cfg.get("model")
-    base_url = str(model_cfg.get("ollama_base_url", "http://127.0.0.1:11434"))
+    ollama_url = str(model_cfg.get("ollama_base_url", "http://127.0.0.1:11434"))
+    vllm_base = resolve_vllm_base_url(model_cfg, cli_url=vllm_url)
     temperature = float(model_cfg.get("temperature", 0.0))
     max_retries = int(model_cfg.get("max_retries", 3))
     if seed is None and model_cfg.get("seed") is not None:
         seed = int(model_cfg["seed"])
 
     force_mock = dry_run or name == "mock"
-    if name == "ollama" and not force_mock and not _ollama_available(base_url):
-        logger.warning("Ollama unavailable at %s; falling back to mock", base_url)
-        force_mock = True
-
     if force_mock:
         return (
             MockVLMClient(
@@ -480,6 +551,17 @@ def resolve_client(
             True,
         )
 
+    if name == "ollama" and not _ollama_available(ollama_url):
+        raise BackendUnavailableError(
+            f"Ollama is unreachable at {ollama_url}. "
+            "Start Ollama or pass --dry-run for the mock harness."
+        )
+    if name == "vllm" and not _vllm_available(vllm_base, str(model_name) if model_name else None):
+        raise BackendUnavailableError(
+            f"vLLM is unreachable at {vllm_base} or model {model_name!r} is not listed. "
+            "Start the Colab/Kaggle server (see docs/vllm_server.md) or pass --dry-run."
+        )
+
     kwargs: dict[str, Any] = {
         "temperature": temperature,
         "max_retries": max_retries,
@@ -491,25 +573,24 @@ def resolve_client(
     if model_name:
         kwargs["model"] = model_name
     if name == "ollama":
-        kwargs["base_url"] = base_url
+        kwargs["base_url"] = ollama_url
         if model_cfg.get("timeout_s") is not None:
             kwargs["timeout_s"] = float(model_cfg["timeout_s"])
+    if name == "vllm":
+        kwargs["base_url"] = vllm_base
+        if model_cfg.get("timeout_s") is not None:
+            kwargs["timeout_s"] = float(model_cfg["timeout_s"])
+        if model_cfg.get("guided_json") is not None:
+            kwargs["guided_json"] = bool(model_cfg["guided_json"])
     try:
         client = make_client(name, **kwargs)
     except Exception as exc:
-        logger.warning("Backend %s failed (%s); falling back to mock", name, exc)
-        return (
-            MockVLMClient(
-                model=str(model_name or "mock-vlm"),
-                target_by_index=target_by_index,
-                temperature=temperature,
-                max_retries=1,
-                cache_dir=cache_dir,
-                use_cache=use_cache,
-                seed=seed,
-            ),
-            True,
-        )
+        if name in LIVE_BACKENDS:
+            raise BackendUnavailableError(
+                f"Backend {name!r} failed to start: {exc}. "
+                "Fix the server/keys or pass --dry-run."
+            ) from exc
+        raise
     return client, getattr(client, "backend", name) == "mock"
 
 
@@ -733,6 +814,7 @@ def write_results_md(
     honest_ablation: str,
     config_path: str,
     dry_run: bool,
+    run_meta: Mapping[str, Any] | None = None,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     lines: list[str] = [
@@ -741,6 +823,27 @@ def write_results_md(
         f"Config: `{config_path}`  ",
         f"Backend: `{backend}` / model `{model}`  ",
         f"Dry-run / mock path: **{'yes' if dry_run else 'no'}**",
+    ]
+    meta = dict(run_meta or {})
+    if meta:
+        if meta.get("vllm_version"):
+            lines.append(f"vLLM version: `{meta['vllm_version']}`  ")
+        if meta.get("dtype"):
+            lines.append(f"dtype / quant: `{meta['dtype']}`  ")
+        if meta.get("gpu"):
+            lines.append(f"GPU: `{meta['gpu']}`  ")
+        if "guided_json" in meta:
+            lines.append(f"guided_json: `{meta['guided_json']}`  ")
+        if "temperature" in meta:
+            lines.append(f"temperature: `{meta['temperature']}`  ")
+        if meta.get("seeds") is not None:
+            lines.append(f"seeds: `{meta['seeds']}`  ")
+        if meta.get("n_repeats") is not None:
+            lines.append(f"n_repeats: `{meta['n_repeats']}`  ")
+        if meta.get("skip_satellite") is not None:
+            lines.append(f"eval.skip_satellite: `{meta['skip_satellite']}`  ")
+    lines.extend(
+        [
         "",
         "## Locked FR/ML baselines",
         "",
@@ -760,7 +863,8 @@ def write_results_md(
         "|---|---|---|---|---|---|",
         f"| RF (locked) | — | **{rf_auc:.4f}** | — | — | buffered LOOCV |",
         f"| LR (locked) | — | **{lr_auc:.4f}** | — | — | buffered LOOCV |",
-    ]
+        ]
+    )
 
     allow_stdev = (
         max((r.repeat for r in results), default=1) > 1
@@ -866,13 +970,14 @@ def write_results_md(
             "## How to reproduce",
             "",
             "```text",
-            "python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --backend ollama",
+            "python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml "
+            "--backend vllm --vllm-url <tunnel>/v1",
             "```",
             "",
-            "If Ollama is down and no API keys are set, add `--dry-run` (or let the "
-            "harness auto-fallback to `mock`). **Mock AUCs are scaffolding only** — "
-            "cite live backend numbers for the paper, always next to RF "
-            f"**{rf_auc:.4f}** / LR **{lr_auc:.4f}**.",
+            "Live backends exit non-zero if the server is down or the model is missing "
+            "(no silent mock). Use `--dry-run` for the offline harness. "
+            "**Mock AUCs are scaffolding only** — cite live backend numbers next to RF "
+            f"**{rf_auc:.4f}** / LR **{lr_auc:.4f}**. Do not commit a tunnel URL.",
             "",
         ]
     )
@@ -964,6 +1069,7 @@ def run_stage_a(
     max_points: int | None = None,
     use_cache: bool | None = None,
     skip_satellite: bool | None = None,
+    vllm_url: str | None = None,
 ) -> dict[str, Any]:
     cfg = load_config(config_path)
     eval_cfg = cfg.get("eval") or {}
@@ -975,7 +1081,7 @@ def run_stage_a(
         # build_point_tiles uses limit=; also shrink training via temporary override
         pass
 
-    be = (backend or model_cfg.get("backend") or "ollama").strip().lower()
+    be = (backend or model_cfg.get("backend") or "vllm").strip().lower()
     cache_dir = Path(model_cfg.get("cache_dir") or eval_cfg.get("cache_dir") or DEFAULT_CACHE_DIR)
     cache_on = model_cfg.get("use_cache", True) if use_cache is None else use_cache
     n_repeats = int(eval_cfg.get("n_repeats", 1))
@@ -1032,6 +1138,7 @@ def run_stage_a(
         cache_dir=cache_dir,
         use_cache=bool(cache_on),
         seed=seed0,
+        vllm_url=vllm_url,
     )
 
     tile_cache: dict[bool, list[TilePaths]] = {}
@@ -1091,6 +1198,7 @@ def run_stage_a(
                     cache_dir=cache_dir / name / f"rep{rep}",
                     use_cache=bool(cache_on),
                     seed=rep_seed,
+                    vllm_url=vllm_url,
                 )
             else:
                 client_rep = client
@@ -1126,6 +1234,20 @@ def run_stage_a(
         honest_ablation=honest,
         config_path=str(config_path),
         dry_run=used_mock,
+        run_meta={
+            "vllm_version": (
+                _vllm_version(resolve_vllm_base_url(model_cfg, cli_url=vllm_url))
+                if (not used_mock and be == "vllm")
+                else None
+            ),
+            "dtype": model_cfg.get("dtype"),
+            "gpu": model_cfg.get("gpu"),
+            "guided_json": bool(model_cfg.get("guided_json", False)),
+            "temperature": float(model_cfg.get("temperature", 0.0)),
+            "seeds": repeat_seeds or ([seed0] if seed0 is not None else []),
+            "n_repeats": n_repeats,
+            "skip_satellite": skip_sat,
+        },
     )
 
     example_run = next(
@@ -1187,12 +1309,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--backend",
         default=None,
-        help="vlm backend: ollama (default) | mock | anthropic | gemini | openai",
+        help="vlm backend: vllm | ollama | mock | anthropic | gemini | openai "
+        "(default: model.backend in the YAML)",
     )
     p.add_argument(
         "--dry-run",
         action="store_true",
-        help="Force mock backend + skip satellite STAC (no API keys / Ollama needed)",
+        help="Force mock backend + skip satellite STAC (no API keys / server needed)",
     )
     p.add_argument("--max-points", type=int, default=None, help="Cap points (smoke tests)")
     p.add_argument("--no-cache", action="store_true", help="Disable response cache")
@@ -1201,6 +1324,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Fetch Sentinel-2 tiles (overrides eval.skip_satellite)",
     )
+    p.add_argument(
+        "--vllm-url",
+        default=None,
+        help="OpenAI-compatible vLLM base URL (overrides VLLM_BASE_URL and config). "
+        "Example: https://<tunnel>/v1 — never commit a live tunnel URL.",
+    )
     return p
 
 
@@ -1208,7 +1337,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     args = build_arg_parser().parse_args(argv)
     t0 = time.time()
-    backend = args.backend or ("mock" if args.dry_run else "ollama")
+    backend = args.backend or ("mock" if args.dry_run else None)
     try:
         out = run_stage_a(
             args.config,
@@ -1217,8 +1346,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_points=args.max_points,
             use_cache=not args.no_cache,
             skip_satellite=False if args.with_satellite else None,
+            vllm_url=args.vllm_url,
         )
     except FileNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except BackendUnavailableError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except Exception as exc:  # noqa: BLE001 — CLI boundary

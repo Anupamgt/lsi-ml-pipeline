@@ -48,18 +48,23 @@ prompt:
   stack_stats: outputs_vlm/aizawl_stack_stats.json
 
 model:
-  # anthropic | gemini | openai | ollama  (CLI --backend overrides)
-  backend: ollama
-  name: qwen2.5vl
+  # vllm | ollama | anthropic | gemini | openai  (CLI --backend overrides)
+  backend: vllm
+  # Must match --served-model-name / the id listed at GET {base_url}/models.
+  name: Qwen/Qwen2.5-VL-7B-Instruct
+  vllm_base_url: http://127.0.0.1:8000/v1   # override: --vllm-url or env VLLM_BASE_URL
+  guided_json: false
   temperature: 0.0
   seed: 1
   max_retries: 3
   retry_backoff_s: 1.5
   use_cache: true
   cache_dir: outputs_vlm/cache
-  ollama_base_url: http://127.0.0.1:11434
-  # Vision + long prompts often exceed 120s on CPU/partial-GPU cold starts.
+  ollama_base_url: http://127.0.0.1:11434   # fallback backend
   timeout_s: 600
+  # Fill at run time for the results header (not sent to the server).
+  dtype: bf16    # L4: bf16; T4: half or awq
+  gpu: L4-24GB   # or T4-16GB
 
 eval:
   n_repeats: 1
@@ -89,5 +94,5 @@ eval:
       include_lsi: true
       include_numbers: false
 
-# Secrets: set ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY in the
-# environment only. Never commit keys. Ollama needs no key.
+# Secrets: set VLLM_API_KEY / ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY
+# in the environment only. Never commit keys or a live tunnel URL.

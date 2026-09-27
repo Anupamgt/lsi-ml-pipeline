@@ -10,7 +10,7 @@ def main() -> int:
         "lsi_vlm modules:\n"
         "  python -m lsi_vlm.audit\n"
         "  python -m lsi_vlm.stack\n"
-        "  python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --backend ollama\n"
+        "  python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --backend vllm --vllm-url <tunnel>/v1\n"
         "  python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --dry-run\n"
         "Locked baselines: RF 0.8337 / LR 0.7707 (outputs_vlm/baseline.md).",
         file=sys.stderr,

@@ -310,14 +310,17 @@ Zero-shot VLM baseline on the **44 Aizawl test points** (never used for VLM trai
 ```bash
 pip install -e ".[dev,vlm]"
 
-# Default free path (local Ollama vision model, e.g. qwen2.5vl)
+# vLLM on Colab/Kaggle (see docs/vllm_server.md). Never commit the tunnel URL.
+python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --backend vllm --vllm-url <tunnel>/v1
+
+# Local Ollama fallback
 python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --backend ollama
 
-# No API keys / Ollama unavailable — mock dry-run (results skeleton + tests)
+# Offline mock dry-run (results skeleton + tests)
 python -m lsi_vlm.eval_stage_a --config configs/vlm_stage_a.yaml --dry-run
 ```
 
-Outputs: `outputs_vlm/stage_a_results.md`, `outputs_vlm/stage_a_examples.md`, cache under `outputs_vlm/cache/`. Report the **no-LSI** ablation as the honest baseline. Live AUCs require a real backend; mock numbers are harness scaffolding only.
+Outputs: `outputs_vlm/stage_a_results.md`, `outputs_vlm/stage_a_examples.md`, cache under `outputs_vlm/cache/`. Report the **no-LSI** ablation as the honest baseline. Live backends fail if the server is down (no silent mock). Mock numbers are harness scaffolding only.
 
 ---
 
