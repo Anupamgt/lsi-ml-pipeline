@@ -57,7 +57,8 @@ model:
   use_cache: true
   cache_dir: outputs_vlm/cache
   ollama_base_url: http://127.0.0.1:11434
-  timeout_s: 120
+  # Vision + long prompts often exceed 120s on CPU/partial-GPU cold starts.
+  timeout_s: 600
 
 eval:
   n_repeats: 3
