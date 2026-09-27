@@ -12,7 +12,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -81,12 +81,66 @@ Composite tile colour legend:
 Satellite tile: Sentinel-2 true-colour RGB (dry-season median when available)."""
 
 MIZORAM_CONTEXT: str = (
-    "Regional context: Aizawl sits in the Mizoram fold belt (Indo-Burman ranges) — "
-    "steep Tertiary sandstone/shale slopes with intense summer monsoon rainfall that "
-    "commonly triggers shallow debris slides and cut-slope failures."
+    "Study area: Aizawl, Mizoram, India (Indo-Burman ranges). "
+    "Compare this tile to typical Aizawl terrain using the centre values and "
+    "study-area percentiles; do not assume every tile is steep or wet."
 )
 
 REASON_MAX_WORDS = 60
+
+STAGE_A_RESPONSE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "class": {"type": "string", "enum": list(SUSCEPTIBILITY_CLASSES)},
+        "score": {"type": "number", "minimum": 0, "maximum": 100},
+        "key_factors": {"type": "array", "items": {"type": "string"}},
+        "reason": {"type": "string"},
+    },
+    "required": ["class", "score", "key_factors", "reason"],
+    "additionalProperties": False,
+}
+
+_SONKER_RE = re.compile(r"\s*\(?\bSonker\b[^)]*\)?", re.IGNORECASE)
+_SRC_BRACKET_RE = re.compile(r"\s*\[src[^\]]*\]", re.IGNORECASE)
+
+# class 1..5 glosses for ordinal factors (never expose source-paper jargon).
+_ORDINAL_5_GLOSS: dict[str, tuple[str, str, str, str, str]] = {
+    "tri": (
+        "very smooth",
+        "smooth",
+        "moderate roughness",
+        "rough",
+        "very rough",
+    ),
+    "sti": (
+        "very low transport",
+        "low transport",
+        "moderate transport",
+        "high transport",
+        "very high transport",
+    ),
+    "twi": (
+        "very dry",
+        "dry",
+        "moderate wetness",
+        "wet",
+        "very wet",
+    ),
+    "spi": (
+        "very low stream power",
+        "low stream power",
+        "moderate stream power",
+        "high stream power",
+        "very high stream power",
+    ),
+    "faults_dist": (
+        "nearest 20%",
+        "near (20-40%)",
+        "mid-distance (40-60%)",
+        "far (60-80%)",
+        "farthest 20%",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -118,22 +172,87 @@ class PromptBuildResult:
     centre_summary: dict[str, Any] = field(default_factory=dict)
 
 
+def strip_sonker(text: str) -> str:
+    """Remove Sonker jargon so it never appears in prompt text."""
+    cleaned = _SONKER_RE.sub("", text or "")
+    cleaned = _SRC_BRACKET_RE.sub("", cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip(" -;,")
+
+
+def _parse_optional_float(raw: Any) -> float | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _fmt_src_range(src_min: float | None, src_max: float | None) -> str:
+    if src_min is None or src_max is None:
+        return ""
+
+    def _g(v: float) -> str:
+        if abs(v) >= 100:
+            return f"{v:.0f}"
+        return f"{v:.4g}"
+
+    return f" [{_g(src_min)} to {_g(src_max)}]"
+
+
+def plain_language_class_label(
+    factor: str,
+    code: int,
+    *,
+    n_classes: int,
+    codes: Sequence[int],
+    src_min: float | None,
+    src_max: float | None,
+    raw_label: str,
+) -> str:
+    """Map an FR class row to a plain-language ordinal / named label (no Sonker)."""
+    cleaned = strip_sonker(raw_label)
+    src = _fmt_src_range(src_min, src_max)
+    glosses = _ORDINAL_5_GLOSS.get(factor)
+    if glosses is not None and n_classes == 5 and 1 <= code <= 5:
+        return f"{glosses[code - 1]} (class {code} of {n_classes}){src}"
+
+    if factor == "earthquake":
+        ordered = list(codes)
+        rank = ordered.index(code) + 1 if code in ordered else code
+        words = {1: "low", 2: "moderate", 3: "high"}
+        word = words.get(rank, f"class {code}")
+        return f"magnitude {word} (class {rank} of {len(ordered)})"
+
+    if cleaned.lower().startswith("class ") and factor in {"geomorphology", "soil"}:
+        ordered = list(codes)
+        rank = ordered.index(code) + 1 if code in ordered else code
+        return f"class {rank} of {len(ordered)}{src}"
+
+    if cleaned:
+        return f"{cleaned}{src}" if src and src.strip() not in cleaned else cleaned
+    return f"class {code} of {n_classes}{src}"
+
+
 def load_class_label_maps(
     fr_table_path: str | Path | None = None,
 ) -> dict[str, dict[int, str]]:
-    """Load factor → {class_code: label} from the 17-factor FR class table.
+    """Load factor → {class_code: plain-language label} from the FR class table.
 
     Returns maps keyed by **stack band name** (e.g. ``lulc_class``), not FR factor.
+    Labels never contain ``Sonker`` and never include Frequency Ratio values.
     """
     path = Path(fr_table_path) if fr_table_path else Path("data/fr_class_table_17factor.csv")
     if not path.is_file():
         logger.warning("FR class table missing at %s; categorical labels will be generic", path)
         return {}
 
-    # Avoid a hard pandas dependency in the prompt module — CSV is small.
     import csv
 
-    factor_maps: dict[str, dict[int, str]] = {}
+    raw_rows: dict[str, list[tuple[int, str, float | None, float | None]]] = {}
     with path.open(newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         for row in reader:
@@ -145,7 +264,26 @@ def load_class_label_maps(
                 continue
             if not factor or not label:
                 continue
-            factor_maps.setdefault(factor, {})[code] = label
+            src_min = _parse_optional_float(row.get("src_min"))
+            src_max = _parse_optional_float(row.get("src_max"))
+            raw_rows.setdefault(factor, []).append((code, label, src_min, src_max))
+
+    factor_maps: dict[str, dict[int, str]] = {}
+    for factor, rows in raw_rows.items():
+        codes = sorted({r[0] for r in rows})
+        n_classes = len(codes)
+        mapped: dict[int, str] = {}
+        for code, label, src_min, src_max in rows:
+            mapped[code] = plain_language_class_label(
+                factor,
+                code,
+                n_classes=n_classes,
+                codes=codes,
+                src_min=src_min,
+                src_max=src_max,
+                raw_label=label,
+            )
+        factor_maps[factor] = mapped
 
     band_maps: dict[str, dict[int, str]] = {}
     for band, factor in BAND_TO_FR_FACTOR.items():
@@ -183,21 +321,87 @@ def label_for_class_band(
     return f"class code {icode} (label unavailable)"
 
 
+def load_stack_band_stats(path: str | Path | None) -> dict[str, dict[str, Any]]:
+    """Load per-band stats from ``aizawl_stack_stats.json``, keyed by band name."""
+    if path is None:
+        return {}
+    p = Path(path)
+    if not p.is_file():
+        return {}
+    try:
+        payload = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for band in payload.get("bands") or []:
+        name = band.get("name")
+        if name:
+            out[str(name)] = dict(band)
+    return out
+
+
+def estimate_percentile(value: float, band_stats: Mapping[str, Any]) -> float | None:
+    """Interpolate a percentile from stored p10/p25/p50/p75/p90 knots."""
+    knots: list[tuple[float, float]] = []
+    for pct, key in ((10.0, "p10"), (25.0, "p25"), (50.0, "p50"), (75.0, "p75"), (90.0, "p90")):
+        raw = band_stats.get(key)
+        if raw is None:
+            continue
+        try:
+            knots.append((float(raw), pct))
+        except (TypeError, ValueError):
+            continue
+    if len(knots) < 2:
+        return None
+    knots.sort(key=lambda kv: kv[0])
+    if value <= knots[0][0]:
+        return knots[0][1]
+    if value >= knots[-1][0]:
+        return knots[-1][1]
+    for i in range(1, len(knots)):
+        x0, p0 = knots[i - 1]
+        x1, p1 = knots[i]
+        if value <= x1:
+            if x1 == x0:
+                return p1
+            t = (value - x0) / (x1 - x0)
+            return p0 + t * (p1 - p0)
+    return knots[-1][1]
+
+
+def _ordinal_pct(p: float) -> str:
+    n = int(round(p))
+    n = min(99, max(1, n))
+    if 10 <= n % 100 <= 20:
+        suf = "th"
+    else:
+        suf = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suf}"
+
+
 def format_centre_values(
     centre_values: Mapping[str, Any] | None,
     *,
     label_maps: Mapping[str, Mapping[int, str]] | None = None,
     include_continuous: bool = True,
     include_categorical: bool = True,
+    stack_stats: Mapping[str, Mapping[str, Any]] | str | Path | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Format tile-centre stack samples for the prompt.
 
-    Continuous bands are shown with units. Categorical bands are shown as
-    **class labels**, never as raw integers treated like metres/indices.
+    Continuous bands are shown with units and study-area percentiles when
+    stack stats are available. Categorical bands are shown as **class labels**,
+    never as raw integers treated like metres/indices.
     """
     centre = dict(centre_values or {})
     summary: dict[str, Any] = {}
     lines: list[str] = []
+    if isinstance(stack_stats, (str, Path)):
+        stats_by_band = load_stack_band_stats(stack_stats)
+    elif stack_stats:
+        stats_by_band = {str(k): dict(v) for k, v in stack_stats.items()}
+    else:
+        stats_by_band = {}
 
     if include_continuous:
         cont_lines: list[str] = []
@@ -220,7 +424,21 @@ def format_centre_values(
                 "hillshade": "",
             }.get(band, "")
             unit_s = f" {unit}" if unit else ""
-            cont_lines.append(f"- {band}: {val:.4g}{unit_s}")
+            extra = ""
+            st = stats_by_band.get(band) or {}
+            pct = estimate_percentile(val, st) if st else None
+            mean = st.get("mean")
+            bits: list[str] = []
+            if pct is not None:
+                bits.append(f"study-area ~{_ordinal_pct(pct)} percentile")
+            if mean is not None:
+                try:
+                    bits.append(f"mean {float(mean):.4g}{unit_s}")
+                except (TypeError, ValueError):
+                    pass
+            if bits:
+                extra = " (" + "; ".join(bits) + ")"
+            cont_lines.append(f"- {band}: {val:.4g}{unit_s}{extra}")
             summary[band] = val
         if cont_lines:
             lines.append("Continuous values at tile centre:")
@@ -234,7 +452,7 @@ def format_centre_values(
             code = centre[band]
             label = label_for_class_band(band, code, label_maps)
             icode = _as_int_code(code)
-            cat_lines.append(f"- {band}: {label}" + (f" [code={icode}]" if icode is not None else ""))
+            cat_lines.append(f"- {band}: {label}")
             summary[band] = {"code": icode, "label": label}
         if cat_lines:
             lines.append(
@@ -270,6 +488,7 @@ def build_prompt(
     regional_context: str | None = None,
     fr_table_path: str | Path | None = None,
     extra_instructions: str | None = None,
+    stack_stats: Mapping[str, Mapping[str, Any]] | str | Path | None = None,
 ) -> PromptBuildResult:
     """Build the Stage A zero-shot susceptibility prompt.
 
@@ -306,7 +525,7 @@ def build_prompt(
     centre_summary: dict[str, Any] = {}
     if include_numbers:
         centre_block, centre_summary = format_centre_values(
-            centre_values, label_maps=maps
+            centre_values, label_maps=maps, stack_stats=stack_stats
         )
         parts.extend(["", "Site measurements:", centre_block])
     else:

@@ -12,7 +12,7 @@ from lsi_vlm.audit import (
     audit_training_csv,
     classify_kind,
 )
-from lsi_vlm.stack import default_band_specs, slope_degrees_from_dem
+from lsi_vlm.stack import band_stats, default_band_specs, slope_degrees_from_dem
 
 
 def test_classify_kind_by_filename():
@@ -33,6 +33,15 @@ def test_slope_degrees_from_dem_flat_and_ramp():
     s_ramp = slope_degrees_from_dem(ramp, 30.0, 30.0)
     # Interior should be near 45 degrees
     assert 40.0 < float(s_ramp[2, 2]) < 50.0
+
+
+def test_band_stats_includes_percentiles():
+    arr = np.arange(1, 101, dtype=np.float32)
+    st = band_stats(arr, nodata=-9999.0)
+    assert st["p10"] == pytest.approx(10.9, abs=1.0)
+    assert st["p50"] == pytest.approx(50.5, abs=1.0)
+    assert st["p90"] == pytest.approx(90.1, abs=1.0)
+    assert st["valid_pixels"] == 100
 
 
 def test_default_band_specs_unique_names():

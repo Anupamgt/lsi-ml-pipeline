@@ -21,7 +21,12 @@
       "name": "rainfall_mm",
       "kind": "continuous",
       "description": "CHIRPS rainfall (mm)",
-      "source": "final_maps/sonker_17/S17_01_Rainfall_CHIRPS_mm.tif"
+      "source": "final_maps/sonker_17/S17_01_Rainfall_CHIRPS_mm.tif",
+      "p10": 2179.60498046875,
+      "p25": 2282.07421875,
+      "p50": 2443.85107421875,
+      "p75": 2609.28564453125,
+      "p90": 2797.38818359375
     },
     {
       "mean": -120.81342315673828,
@@ -32,7 +37,12 @@
       "name": "gravity_mgal",
       "kind": "continuous",
       "description": "Bouguer gravity anomaly (mGal)",
-      "source": "final_maps/sonker_17/S17_10_Gravity_Bouguer_mGal.tif"
+      "source": "final_maps/sonker_17/S17_10_Gravity_Bouguer_mGal.tif",
+      "p10": -223.7718963623047,
+      "p25": -180.19686889648438,
+      "p50": -118.03831481933594,
+      "p75": -62.0240478515625,
+      "p90": -20.303428649902344
     },
     {
       "mean": 25.370296478271484,
@@ -43,7 +53,12 @@
       "name": "slope_final_deg",
       "kind": "continuous",
       "description": "Existing Slope_FINAL raster (degrees assumed)",
-      "source": "final_maps/Slope_FINAL.tif"
+      "source": "final_maps/Slope_FINAL.tif",
+      "p10": 12.502806663513184,
+      "p25": 17.92749786376953,
+      "p50": 24.980056762695312,
+      "p75": 32.2591438293457,
+      "p90": 38.64386749267578
     },
     {
       "mean": 645.014404296875,
@@ -54,7 +69,12 @@
       "name": "elevation_m",
       "kind": "continuous",
       "description": "DEM elevation (m)",
-      "source": "final_maps/DEM_UTF_FINAL.tif"
+      "source": "final_maps/DEM_UTF_FINAL.tif",
+      "p10": 262.47149658203125,
+      "p25": 415.58001708984375,
+      "p50": 607.4130859375,
+      "p75": 840.5239868164062,
+      "p90": 1067.444580078125
     },
     {
       "mean": 161.7923126220703,
@@ -65,7 +85,12 @@
       "name": "hillshade",
       "kind": "continuous",
       "description": "Hillshade (visual / illumination aid)",
-      "source": "final_maps/HILLSHADE_2.tif"
+      "source": "final_maps/HILLSHADE_2.tif",
+      "p10": 81.1321792602539,
+      "p25": 120.82557678222656,
+      "p50": 168.96240234375,
+      "p75": 209.15823364257812,
+      "p90": 231.37252807617188
     },
     {
       "mean": 25.377986907958984,
@@ -76,7 +101,12 @@
       "name": "slope_dem_deg",
       "kind": "derived",
       "description": "Slope (degrees) from DEM via numpy gradient",
-      "source": "derived:numpy_gradient(DEM_UTF_FINAL)"
+      "source": "derived:numpy_gradient(DEM_UTF_FINAL)",
+      "p10": 11.528661727905273,
+      "p25": 17.474586486816406,
+      "p50": 24.979915618896484,
+      "p75": 32.60042953491211,
+      "p90": 39.2565803527832
     },
     {
       "mean": 2.9665420055389404,
@@ -87,7 +117,12 @@
       "name": "earthquake_class",
       "kind": "categorical",
       "description": "Earthquake class codes (not continuous)",
-      "source": "final_maps/sonker_17/S17_02_Earthquake_classes.tif"
+      "source": "final_maps/sonker_17/S17_02_Earthquake_classes.tif",
+      "p10": 3.0,
+      "p25": 3.0,
+      "p50": 3.0,
+      "p75": 3.0,
+      "p90": 3.0
     },
     {
       "mean": 2.015655994415283,
@@ -98,7 +133,12 @@
       "name": "slope_class",
       "kind": "categorical",
       "description": "Slope class codes",
-      "source": "final_maps/sonker_17/S17_03_Slope_classes.tif"
+      "source": "final_maps/sonker_17/S17_03_Slope_classes.tif",
+      "p10": 1.0,
+      "p25": 2.0,
+      "p50": 2.0,
+      "p75": 2.0,
+      "p90": 3.0
     },
     {
       "mean": 1.0117017030715942,
@@ -109,7 +149,12 @@
       "name": "altitude_class",
       "kind": "categorical",
       "description": "Altitude class codes",
-      "source": "final_maps/sonker_17/S17_04_Altitude_classes.tif"
+      "source": "final_maps/sonker_17/S17_04_Altitude_classes.tif",
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 1.0,
+      "p75": 1.0,
+      "p90": 1.0
     },
     {
       "mean": 2.0968270301818848,
@@ -120,7 +165,12 @@
       "name": "drainage_dist_class",
       "kind": "categorical",
       "description": "Distance-to-drainage class codes (continuous m missing)",
-      "source": "final_maps/sonker_17/S17_05_Distance_drainages_classes.tif"
+      "source": "final_maps/sonker_17/S17_05_Distance_drainages_classes.tif",
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 2.0,
+      "p75": 3.0,
+      "p90": 4.0
     },
     {
       "mean": 4.998994827270508,
@@ -131,7 +181,12 @@
       "name": "tri_class",
       "kind": "categorical",
       "description": "TRI class codes",
-      "source": "final_maps/sonker_17/S17_06_TRI_classes.tif"
+      "source": "final_maps/sonker_17/S17_06_TRI_classes.tif",
+      "p10": 5.0,
+      "p25": 5.0,
+      "p50": 5.0,
+      "p75": 5.0,
+      "p90": 5.0
     },
     {
       "mean": 3.505784273147583,
@@ -142,7 +197,12 @@
       "name": "geomorphology_class",
       "kind": "categorical",
       "description": "Geomorphology class codes",
-      "source": "final_maps/sonker_17/S17_07_Geomorphology_classes.tif"
+      "source": "final_maps/sonker_17/S17_07_Geomorphology_classes.tif",
+      "p10": 3.0,
+      "p25": 3.0,
+      "p50": 4.0,
+      "p75": 4.0,
+      "p90": 4.0
     },
     {
       "mean": 1.0,
@@ -153,7 +213,12 @@
       "name": "geology_class",
       "kind": "categorical",
       "description": "Geology class codes",
-      "source": "final_maps/sonker_17/S17_08_Geology_classes.tif"
+      "source": "final_maps/sonker_17/S17_08_Geology_classes.tif",
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 1.0,
+      "p75": 1.0,
+      "p90": 1.0
     },
     {
       "mean": 1.192168951034546,
@@ -164,7 +229,12 @@
       "name": "soil_class",
       "kind": "categorical",
       "description": "Soil class codes",
-      "source": "final_maps/sonker_17/S17_09_Soil_India_classes.tif"
+      "source": "final_maps/sonker_17/S17_09_Soil_India_classes.tif",
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 1.0,
+      "p75": 1.0,
+      "p90": 2.0
     },
     {
       "mean": 4.360944747924805,
@@ -175,7 +245,12 @@
       "name": "faults_dist_class",
       "kind": "categorical",
       "description": "Distance-to-faults class codes (continuous m missing)",
-      "source": "final_maps/sonker_17/S17_11_Distance_faults_classes.tif"
+      "source": "final_maps/sonker_17/S17_11_Distance_faults_classes.tif",
+      "p10": 2.0,
+      "p25": 4.0,
+      "p50": 5.0,
+      "p75": 5.0,
+      "p90": 5.0
     },
     {
       "mean": 2.9204437732696533,
@@ -186,7 +261,12 @@
       "name": "sti_class",
       "kind": "categorical",
       "description": "STI class codes",
-      "source": "final_maps/sonker_17/S17_12_STI_classes.tif"
+      "source": "final_maps/sonker_17/S17_12_STI_classes.tif",
+      "p10": 2.0,
+      "p25": 2.0,
+      "p50": 3.0,
+      "p75": 4.0,
+      "p90": 5.0
     },
     {
       "mean": 1.7699427604675293,
@@ -197,7 +277,12 @@
       "name": "twi_class",
       "kind": "categorical",
       "description": "TWI class codes",
-      "source": "final_maps/sonker_17/S17_13_TWI_classes.tif"
+      "source": "final_maps/sonker_17/S17_13_TWI_classes.tif",
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 2.0,
+      "p75": 2.0,
+      "p90": 3.0
     },
     {
       "mean": 4.785034656524658,
@@ -208,7 +293,12 @@
       "name": "spi_class",
       "kind": "categorical",
       "description": "SPI class codes",
-      "source": "final_maps/sonker_17/S17_14_SPI_classes.tif"
+      "source": "final_maps/sonker_17/S17_14_SPI_classes.tif",
+      "p10": 4.0,
+      "p25": 5.0,
+      "p50": 5.0,
+      "p75": 5.0,
+      "p90": 5.0
     },
     {
       "mean": 1.0,
@@ -219,7 +309,12 @@
       "name": "roads_dist_class",
       "kind": "categorical",
       "description": "Distance-to-roads class codes (continuous m missing)",
-      "source": "final_maps/sonker_17/S17_15_Distance_roads_classes.tif"
+      "source": "final_maps/sonker_17/S17_15_Distance_roads_classes.tif",
+      "p10": 1.0,
+      "p25": 1.0,
+      "p50": 1.0,
+      "p75": 1.0,
+      "p90": 1.0
     },
     {
       "mean": 5.896228313446045,
@@ -230,7 +325,12 @@
       "name": "lulc_class",
       "kind": "categorical",
       "description": "LULC class codes",
-      "source": "final_maps/sonker_17/S17_16_LULC_classes.tif"
+      "source": "final_maps/sonker_17/S17_16_LULC_classes.tif",
+      "p10": 6.0,
+      "p25": 6.0,
+      "p50": 6.0,
+      "p75": 6.0,
+      "p90": 6.0
     },
     {
       "mean": 4.994114875793457,
@@ -241,7 +341,12 @@
       "name": "ndvi_class",
       "kind": "categorical",
       "description": "NDVI class codes (continuous NDVI missing)",
-      "source": "final_maps/sonker_17/S17_17_NDVI_classes.tif"
+      "source": "final_maps/sonker_17/S17_17_NDVI_classes.tif",
+      "p10": 5.0,
+      "p25": 5.0,
+      "p50": 5.0,
+      "p75": 5.0,
+      "p90": 5.0
     }
   ],
   "missing_sources": [],

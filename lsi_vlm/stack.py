@@ -12,6 +12,7 @@ import argparse
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import rasterio
@@ -221,14 +222,65 @@ def warp_to_grid(
 def band_stats(arr: np.ndarray, nodata: float = STACK_NODATA) -> dict:
     valid = arr[np.isfinite(arr) & (arr != nodata)]
     if valid.size == 0:
-        return {"mean": None, "std": None, "min": None, "max": None, "valid_pixels": 0}
+        return {
+            "mean": None,
+            "std": None,
+            "min": None,
+            "max": None,
+            "p10": None,
+            "p25": None,
+            "p50": None,
+            "p75": None,
+            "p90": None,
+            "valid_pixels": 0,
+        }
     return {
         "mean": float(np.mean(valid)),
         "std": float(np.std(valid)),
         "min": float(np.min(valid)),
         "max": float(np.max(valid)),
+        "p10": float(np.percentile(valid, 10)),
+        "p25": float(np.percentile(valid, 25)),
+        "p50": float(np.percentile(valid, 50)),
+        "p75": float(np.percentile(valid, 75)),
+        "p90": float(np.percentile(valid, 90)),
         "valid_pixels": int(valid.size),
     }
+
+
+def refresh_stack_stats_percentiles(
+    tif: Path,
+    stats_json: Path,
+    nodata: float = STACK_NODATA,
+) -> dict:
+    """Update an existing stats JSON with quantiles from the stack GeoTIFF.
+
+    Does not rebuild the GeoTIFF.
+    """
+    if not tif.is_file():
+        raise FileNotFoundError(f"stack GeoTIFF missing: {tif}")
+    payload: dict[str, Any]
+    if stats_json.is_file():
+        payload = json.loads(stats_json.read_text(encoding="utf-8"))
+    else:
+        payload = {"bands": []}
+    by_name = {b.get("name"): b for b in payload.get("bands") or [] if b.get("name")}
+    with rasterio.open(tif) as ds:
+        nd = ds.nodata if ds.nodata is not None else nodata
+        for i in range(1, ds.count + 1):
+            name = ds.tags(i).get("name") or (
+                ds.descriptions[i - 1] if ds.descriptions else f"band_{i}"
+            )
+            arr = ds.read(i)
+            st = band_stats(arr, nodata=float(nd))
+            if name in by_name:
+                by_name[name].update(st)
+            else:
+                st["name"] = name
+                payload.setdefault("bands", []).append(st)
+    stats_json.parent.mkdir(parents=True, exist_ok=True)
+    stats_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return payload
 
 
 def build_stack(

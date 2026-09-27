@@ -12,8 +12,10 @@ from lsi_vlm.prompts import (
     CATEGORICAL_STACK_BANDS,
     CONTINUOUS_CENTRE_BANDS,
     REASON_MAX_WORDS,
+    STAGE_A_RESPONSE_SCHEMA,
     SUSCEPTIBILITY_CLASSES,
     build_prompt,
+    estimate_percentile,
     format_centre_values,
     label_for_class_band,
     load_class_label_maps,
@@ -43,10 +45,80 @@ def test_label_for_class_band_uses_names_not_raw_units(label_maps):
     assert "Forest" in label_for_class_band("lulc_class", 6, label_maps)
     # Slope class 1 has a degree-range *label* from the FR table (class name).
     label = label_for_class_band("slope_class", 1, label_maps)
-    assert "0-15" in label or "Sonker" in label
+    assert "0-15" in label
+    assert "sonker" not in label.lower()
     # Unknown code falls back without inventing physical units as the primary form.
     unknown = label_for_class_band("lulc_class", 99, label_maps)
     assert "class code 99" in unknown
+
+
+def test_plain_language_labels_never_say_sonker(label_maps):
+    tri5 = label_for_class_band("tri_class", 5, label_maps)
+    assert "sonker" not in tri5.lower()
+    assert "very rough" in tri5.lower()
+    assert "class 5 of 5" in tri5
+
+    eq3 = label_for_class_band("earthquake_class", 3, label_maps)
+    assert "sonker" not in eq3.lower()
+    assert "magnitude" in eq3.lower()
+
+    faults1 = label_for_class_band("faults_dist_class", 1, label_maps)
+    assert "sonker" not in faults1.lower()
+    assert "nearest" in faults1.lower()
+
+    for band, mapping in label_maps.items():
+        for label in mapping.values():
+            assert "sonker" not in label.lower(), f"{band}: {label}"
+
+
+def test_build_prompt_has_no_sonker_or_steep_monsoon_prime(label_maps):
+    result = build_prompt(
+        scale_bar_m=1920.0,
+        centre_values={
+            "slope_final_deg": 32.0,
+            "tri_class": 5,
+            "earthquake_class": 3,
+        },
+        label_maps=label_maps,
+        include_numbers=True,
+    )
+    text = result.text
+    assert "sonker" not in text.lower()
+    assert "commonly triggers" not in text.lower()
+    assert "intense summer monsoon" not in text.lower()
+    assert "do not assume every tile is steep or wet" in text.lower()
+
+
+def test_format_centre_values_includes_percentile_when_stats_given(label_maps):
+    stats = {
+        "slope_final_deg": {
+            "mean": 25.4,
+            "p10": 12.0,
+            "p25": 18.0,
+            "p50": 25.0,
+            "p75": 31.0,
+            "p90": 38.0,
+        }
+    }
+    text, _ = format_centre_values(
+        {"slope_final_deg": 32.0},
+        label_maps=label_maps,
+        stack_stats=stats,
+    )
+    assert "percentile" in text
+    assert "mean 25.4" in text
+    pct = estimate_percentile(32.0, stats["slope_final_deg"])
+    assert pct is not None
+    assert 75.0 <= pct <= 90.0
+
+
+def test_stage_a_response_schema_keys():
+    assert STAGE_A_RESPONSE_SCHEMA["required"] == [
+        "class",
+        "score",
+        "key_factors",
+        "reason",
+    ]
 
 
 def test_format_centre_values_separates_continuous_and_categorical(label_maps):

@@ -524,6 +524,7 @@ def predict_point(
         include_lsi_legend=include_lsi,
         regional_context=prompt_cfg.get("regional_context"),
         fr_table_path=prompt_cfg.get("fr_class_table"),
+        stack_stats=prompt_cfg.get("stack_stats"),
     )
     images = [tile.composite, tile.satellite]
     tile_hash = hash_tile_payload(
