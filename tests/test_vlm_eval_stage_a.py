@@ -11,6 +11,7 @@ import yaml
 from lsi_vlm.eval_stage_a import (
     LOCKED_LR_AUC,
     LOCKED_RF_AUC,
+    AblationRunResult,
     MockVLMClient,
     PointPrediction,
     bootstrap_auc_ci,
@@ -22,6 +23,7 @@ from lsi_vlm.eval_stage_a import (
     score_predictions,
     summarize_ablations,
     write_results_md,
+    _stability_note,
 )
 from lsi_vlm.prompts import build_prompt, parse_vlm_response
 from lsi_vlm.tiles import load_tiles_config
@@ -164,6 +166,25 @@ def test_flag_post_event():
 def test_config_skip_satellite_default_is_false():
     cfg = load_config(CONFIG)
     assert cfg["eval"]["skip_satellite"] is False
+
+
+def test_stability_note_n_repeats_one_does_not_claim_variance():
+    run = AblationRunResult(
+        ablation="no_lsi_numbers",
+        repeat=1,
+        backend="mock",
+        model="mock-vlm",
+        n_points=4,
+        n_scored=4,
+        n_errors=0,
+        auc_score=0.5,
+        auc_class=0.5,
+        n_cache_hits=4,
+        seed=1,
+    )
+    note = _stability_note([run])
+    assert "n_repeats=1" in note
+    assert "no stability claim" in note.lower()
 
 
 def test_mock_client_deterministic(tmp_path: Path):

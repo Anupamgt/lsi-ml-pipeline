@@ -235,6 +235,7 @@ class VLMClient(ABC):
         retry_backoff_s: float = DEFAULT_RETRY_BACKOFF_S,
         cache_dir: Path | str = DEFAULT_CACHE_DIR,
         use_cache: bool = True,
+        seed: int | None = None,
     ) -> None:
         self.model = model
         self.temperature = float(temperature)
@@ -242,6 +243,7 @@ class VLMClient(ABC):
         self.retry_backoff_s = float(retry_backoff_s)
         self.cache_dir = Path(cache_dir)
         self.use_cache = use_cache
+        self.seed = int(seed) if seed is not None else None
         if use_cache:
             ensure_cache_dir(self.cache_dir)
 

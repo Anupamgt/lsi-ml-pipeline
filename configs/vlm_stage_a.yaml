@@ -52,6 +52,7 @@ model:
   backend: ollama
   name: qwen2.5vl
   temperature: 0.0
+  seed: 1
   max_retries: 3
   retry_backoff_s: 1.5
   use_cache: true
@@ -61,10 +62,11 @@ model:
   timeout_s: 600
 
 eval:
-  n_repeats: 3
+  n_repeats: 1
   n_examples: 5
-  # With temperature 0 + cache, repeat variance is usually ~0.
+  # Real repeats need bust + distinct seeds (and usually temperature > 0).
   stability_bust_cache: false
+  repeat_seeds: [1, 2, 3]
   skip_satellite: false  # live STAC RGB; dry-run still skips
   output_results: outputs_vlm/stage_a_results.md
   output_examples: outputs_vlm/stage_a_examples.md

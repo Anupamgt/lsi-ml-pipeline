@@ -123,6 +123,8 @@ class AblationRunResult:
     used_mock: bool = False
     auc_score_ci: tuple[float, float] | None = None
     auc_score_p: float | None = None
+    n_cache_hits: int = 0
+    seed: int | None = None
 
 
 class MockVLMClient(VLMClient):
@@ -448,6 +450,7 @@ def resolve_client(
     target_by_index: Mapping[int, int],
     cache_dir: Path,
     use_cache: bool,
+    seed: int | None = None,
 ) -> tuple[VLMClient, bool]:
     model_cfg = dict(cfg.get("model") or {})
     name = backend.strip().lower()
@@ -455,6 +458,8 @@ def resolve_client(
     base_url = str(model_cfg.get("ollama_base_url", "http://127.0.0.1:11434"))
     temperature = float(model_cfg.get("temperature", 0.0))
     max_retries = int(model_cfg.get("max_retries", 3))
+    if seed is None and model_cfg.get("seed") is not None:
+        seed = int(model_cfg["seed"])
 
     force_mock = dry_run or name == "mock"
     if name == "ollama" and not force_mock and not _ollama_available(base_url):
@@ -470,6 +475,7 @@ def resolve_client(
                 max_retries=1,
                 cache_dir=cache_dir,
                 use_cache=use_cache,
+                seed=seed,
             ),
             True,
         )
@@ -480,6 +486,8 @@ def resolve_client(
         "cache_dir": cache_dir,
         "use_cache": use_cache,
     }
+    if seed is not None:
+        kwargs["seed"] = seed
     if model_name:
         kwargs["model"] = model_name
     if name == "ollama":
@@ -498,6 +506,7 @@ def resolve_client(
                 max_retries=1,
                 cache_dir=cache_dir,
                 use_cache=use_cache,
+                seed=seed,
             ),
             True,
         )
@@ -643,6 +652,8 @@ def run_ablation(
         used_mock=used_mock,
         auc_score_ci=ci,
         auc_score_p=p_val,
+        n_cache_hits=sum(1 for p in preds if p.cache_hit),
+        seed=getattr(client, "seed", None),
     )
 
 
@@ -650,12 +661,36 @@ def _fmt_auc(v: float | None) -> str:
     return "n/a" if v is None else f"{v:.4f}"
 
 
-def _mean_std(vals: Sequence[float]) -> str:
+def _mean_std(vals: Sequence[float], *, allow_stdev: bool = True) -> str:
     if not vals:
         return "n/a"
-    if len(vals) == 1:
-        return f"{vals[0]:.4f}"
-    return f"{statistics.mean(vals):.4f} ± {statistics.stdev(vals):.4f}"
+    if len(vals) == 1 or not allow_stdev:
+        return f"{float(vals[0] if len(vals) == 1 else statistics.mean(vals)):.4f}"
+    std = statistics.stdev(vals)
+    if std == 0.0:
+        return f"{statistics.mean(vals):.4f} (identical repeats — not a stability estimate)"
+    return f"{statistics.mean(vals):.4f} ± {std:.4f}"
+
+
+def _stability_note(results: Sequence[AblationRunResult]) -> str:
+    n_rep = max((r.repeat for r in results), default=1)
+    n_hits = sum(r.n_cache_hits for r in results)
+    n_pred = sum(r.n_points for r in results)
+    if n_rep <= 1:
+        return (
+            f"`n_repeats=1`; no stability claim. "
+            f"Set `eval.n_repeats: 3`, `stability_bust_cache: true`, and "
+            f"`repeat_seeds` for a later real-repeat run."
+        )
+    if n_pred and n_hits == n_pred:
+        return (
+            "Repeats were cache replays — not a stability estimate. "
+            "Use `stability_bust_cache: true` and distinct seeds."
+        )
+    return (
+        "Configured repeats are aggregated as mean ± sample stdev above "
+        "only when scores actually differ."
+    )
 
 
 def summarize_ablations(
@@ -727,14 +762,21 @@ def write_results_md(
         f"| LR (locked) | — | **{lr_auc:.4f}** | — | — | buffered LOOCV |",
     ]
 
+    allow_stdev = (
+        max((r.repeat for r in results), default=1) > 1
+        and not (
+            sum(r.n_points for r in results)
+            and sum(r.n_cache_hits for r in results) == sum(r.n_points for r in results)
+        )
+    )
     for name, s in summary.items():
-        score_s = _mean_std(s["auc_score_runs"])
+        score_s = _mean_std(s["auc_score_runs"], allow_stdev=allow_stdev)
         ci = s.get("auc_score_ci")
         if ci:
             score_s = f"{score_s} [{ci[0]:.3f}, {ci[1]:.3f}]"
         p_val = s.get("auc_score_p")
         p_s = "n/a" if p_val is None else f"{p_val:.3f}"
-        class_s = _mean_std(s["auc_class_runs"])
+        class_s = _mean_std(s["auc_class_runs"], allow_stdev=allow_stdev)
         note_bits = []
         if name == honest_ablation:
             note_bits.append("**honest baseline (report this)**")
@@ -771,14 +813,15 @@ def write_results_md(
             "",
             "### Per-repeat AUCs",
             "",
-            "| Ablation | Repeat | AUC score | AUC class | n_scored | n_errors | mock |",
-            "|---|---:|---:|---:|---:|---:|:---:|",
+            "| Ablation | Repeat | AUC score | AUC class | n_scored | n_errors | cache_hits | seed | mock |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|:---:|",
         ]
     )
     for r in results:
         lines.append(
             f"| `{r.ablation}` | {r.repeat} | {_fmt_auc(r.auc_score)} | "
             f"{_fmt_auc(r.auc_class)} | {r.n_scored} | {r.n_errors} | "
+            f"{r.n_cache_hits} | {r.seed if r.seed is not None else '—'} | "
             f"{'Y' if r.used_mock else 'N'} |"
         )
 
@@ -818,8 +861,7 @@ def write_results_md(
             "",
             "## Stability",
             "",
-            "Configured repeats are aggregated as mean ± sample stdev above. "
-            "With temperature 0 and response caching, variance is often ~0.",
+            _stability_note(results),
             "",
             "## How to reproduce",
             "",
@@ -936,7 +978,13 @@ def run_stage_a(
     be = (backend or model_cfg.get("backend") or "ollama").strip().lower()
     cache_dir = Path(model_cfg.get("cache_dir") or eval_cfg.get("cache_dir") or DEFAULT_CACHE_DIR)
     cache_on = model_cfg.get("use_cache", True) if use_cache is None else use_cache
-    n_repeats = int(eval_cfg.get("n_repeats", 3))
+    n_repeats = int(eval_cfg.get("n_repeats", 1))
+    repeat_seeds = [int(s) for s in (eval_cfg.get("repeat_seeds") or [])]
+    seed0 = (
+        repeat_seeds[0]
+        if repeat_seeds
+        else (int(model_cfg["seed"]) if model_cfg.get("seed") is not None else None)
+    )
     n_examples = int(eval_cfg.get("n_examples", 5))
     results_path = Path(eval_cfg.get("output_results", "outputs_vlm/stage_a_results.md"))
     examples_path = Path(eval_cfg.get("output_examples", "outputs_vlm/stage_a_examples.md"))
@@ -983,6 +1031,7 @@ def run_stage_a(
         target_by_index=target_by_index,
         cache_dir=cache_dir,
         use_cache=bool(cache_on),
+        seed=seed0,
     )
 
     tile_cache: dict[bool, list[TilePaths]] = {}
@@ -1031,6 +1080,7 @@ def run_stage_a(
         tiles = tile_cache[include_lsi]
         for rep in range(1, n_repeats + 1):
             bust = bool(eval_cfg.get("stability_bust_cache", False))
+            rep_seed = repeat_seeds[rep - 1] if rep - 1 < len(repeat_seeds) else seed0
             if bust:
                 # Remake client with isolated cache dir per repeat.
                 client_rep, used_mock = resolve_client(
@@ -1040,9 +1090,12 @@ def run_stage_a(
                     target_by_index=target_by_index,
                     cache_dir=cache_dir / name / f"rep{rep}",
                     use_cache=bool(cache_on),
+                    seed=rep_seed,
                 )
             else:
                 client_rep = client
+                if hasattr(client_rep, "seed"):
+                    client_rep.seed = rep_seed
             run = run_ablation(
                 name=name,
                 repeat=rep,
