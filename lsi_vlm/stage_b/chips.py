@@ -36,7 +36,11 @@ from rasterio.transform import from_origin
 from rasterio.vrt import WarpedVRT
 from rasterio.warp import transform_bounds
 
-from lsi_vlm.tiles import STAC_BACKOFF_S, STAC_MAX_ATTEMPTS
+try:
+    from lsi_vlm.tiles import STAC_BACKOFF_S, STAC_MAX_ATTEMPTS
+except ImportError:  # Kaggle dataset ships chips.py without the rest of the package
+    STAC_MAX_ATTEMPTS = 6
+    STAC_BACKOFF_S = 5.0
 
 logger = logging.getLogger(__name__)
 
