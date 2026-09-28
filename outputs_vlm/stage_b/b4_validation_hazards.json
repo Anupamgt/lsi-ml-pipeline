@@ -1,0 +1,105 @@
+[
+  {
+    "band": "elevation_m",
+    "reference": "elevation_m",
+    "method": "pearson",
+    "status": "missing"
+  },
+  {
+    "band": "slope_deg",
+    "reference": "slope_dem_deg",
+    "method": "pearson",
+    "status": "missing"
+  },
+  {
+    "band": "rainfall_mm",
+    "reference": "rainfall_mm",
+    "method": "pearson",
+    "n": 94247,
+    "ref_unique": 92865,
+    "value": 0.9988524813276058,
+    "spearman": 0.9990081691213771,
+    "status": "ok"
+  },
+  {
+    "band": "tri",
+    "reference": "tri_class",
+    "method": "spearman",
+    "status": "missing"
+  },
+  {
+    "band": "twi",
+    "reference": "twi_class",
+    "method": "spearman",
+    "status": "missing"
+  },
+  {
+    "band": "spi",
+    "reference": "spi_class",
+    "method": "spearman",
+    "status": "missing"
+  },
+  {
+    "band": "sti",
+    "reference": "sti_class",
+    "method": "spearman",
+    "status": "missing"
+  },
+  {
+    "band": "dist_drainage_m",
+    "reference": "drainage_dist_class",
+    "method": "spearman",
+    "status": "missing"
+  },
+  {
+    "band": "dist_faults_m",
+    "reference": "faults_dist_class",
+    "method": "spearman",
+    "n": 94116,
+    "ref_unique": 5,
+    "value": 0.1841322392777822,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "dist_roads_m",
+    "reference": "roads_dist_class",
+    "method": "spearman",
+    "n": 94073,
+    "ref_unique": 1,
+    "value": NaN,
+    "status": "undefined (constant band)"
+  },
+  {
+    "band": "eq_density",
+    "reference": "earthquake_class",
+    "method": "spearman",
+    "n": 94070,
+    "ref_unique": 3,
+    "value": -0.08615152232732504,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "ndvi",
+    "reference": "ndvi_class",
+    "method": "spearman",
+    "status": "missing"
+  },
+  {
+    "band": "soil_clay_pct",
+    "reference": "soil_class",
+    "method": "spearman",
+    "status": "missing"
+  },
+  {
+    "band": "geology_glim_class",
+    "reference": "geology_class",
+    "method": "cramers_v",
+    "status": "missing"
+  },
+  {
+    "band": "lulc_frac_built",
+    "reference": "lulc_class",
+    "method": "auc_built",
+    "status": "missing"
+  }
+]

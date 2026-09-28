@@ -35,6 +35,8 @@ vlm = [
     "anthropic>=0.40",
     "google-genai>=1.0",
     "openai>=1.40",
+    # B4 terrain hydrology (priority-flood + D8); the builder falls back to NumPy without it.
+    "numba>=0.60",
 ]
 
 [project.scripts]
