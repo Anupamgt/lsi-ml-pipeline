@@ -1,7 +1,9 @@
 """Shared AUC uncertainty helpers (bootstrap CI, permutation p-value).
 
-Kept here so the clean-benchmark worktree does not edit ``lsi_vlm/eval_stage_a.py``
-(the parallel feature/vlm agent owns that file). Deduplicate after merge.
+Used by the clean benchmark and Stage B. ``lsi_vlm/eval_stage_a.py`` keeps its own
+``bootstrap_auc_ci``/``permutation_auc_pvalue``: they return ``(lo, hi)``/``None``
+instead of ``(mean, lo, hi)``/NaN and draw permutations differently, so routing
+Stage A through these would change already-reported Stage A numbers.
 """
 
 from __future__ import annotations
