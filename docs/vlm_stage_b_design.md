@@ -102,8 +102,9 @@ Memory rule from B4: never run more than one heavy builder or agent at a time on
 | Label noise dominates | AUC tracks `location_accuracy` strongly | Revisit S3 (scar snapping) |
 | Post-event leakage | Dated positives score higher than undated ones | B3 pre-event imagery only |
 
-## 9. Decisions needed at Checkpoint B1
-1. Approve the **factor-led dual-branch** design, with imagery as an ablated branch and Clay dropped.
-2. Approve **Kodagu** as the dev region, with Gorkha and the Bhuvan atlas as fallbacks.
-3. Approve the **negative-sampling rule** (point LULC + chip-scale built-up share + terrain envelope).
-4. Optional: provide a **GLiM** copy (`LSI_GLIM_PATH`) so geology can join the factor stack.
+## 9. Checkpoint B1 decisions (user, 2026-09-29)
+1. **Approved:** the factor-led dual-branch design, with frozen Prithvi as an ablated branch and Clay dropped.
+2. **Dev region: decided after the B2 source survey.** The survey reports availability, licence, size and trigger for Kodagu, Gorkha and the Bhuvan atlas; the user then picks.
+3. **Approved:** the negative-sampling rule (point LULC + chip-scale built-up share + slope envelope; 5 per positive, ≥ 500 m).
+4. **Execution:** B2 and B3 are built by Cursor agents (Auto model), one at a time in their own worktrees, and verified by the orchestrator before merging.
+5. GLiM is still optional (`LSI_GLIM_PATH`).
