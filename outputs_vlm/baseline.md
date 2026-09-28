@@ -86,3 +86,10 @@ Near-zero importance (constant FR across the 44 points): `elevation_fr`, `tri_fr
 ## Checkpoint note
 
 Stage A was **not** started. Aizawl remains the **test set only** for VLM work.
+
+## Clean benchmark
+
+The locked RF **0.8337** / LR **0.7707** above stay the historical Phase 0 figures.
+A leak-controlled re-evaluation (fold-wise FR, region-restricted negatives, location-
+accuracy subsets) lives in [`clean_benchmark/clean_benchmark.md`](clean_benchmark/clean_benchmark.md).
+Use that file as the VLM comparison baseline; do not silently replace the locked numbers.
