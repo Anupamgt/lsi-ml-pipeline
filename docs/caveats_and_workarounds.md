@@ -68,7 +68,21 @@ Status: 2026-09-28. Evidence comes from the Phase 0 audit, the clean benchmark
 3. W2 once the Bhukosh data is available: re-run everything on the better labels.
 4. Freeze and pre-register the headline comparison, then write up.
 
-## 5. Decisions needed from the user
-- Can you get the GSI Bhukosh inventory for Aizawl/Mizoram?
-- Which track leads the paper: physical susceptibility (recommended) or reported-event likelihood?
-- OK to add the matched-negative design and the new rows to the clean benchmark (Cursor, on `feature/clean-benchmark`)?
+## 5. Decisions (2026-09-28)
+- **Headline track: physical susceptibility.** Results are evaluated on LULC-matched negatives. The unmatched design is kept as the "reported-event" control track.
+- **GSI Bhukosh: not available.** W2 falls back to: (a) headline numbers on all 22 plus the ≤5 km subset; (b) larger tiles for low-accuracy points; (c) optional scar snapping or hand-mapping (see scope S3); (d) other open inventories (see scope S2).
+- **W1 approved** and running in Cursor on `feature/clean-benchmark`. It exports matched VLM point sets to `data/benchmark_points/`.
+
+## 6. Other scopes to review (not started)
+
+| # | Scope | What it buys | Effort | Needs |
+|---|---|---|---|---|
+| S1 | **Pairwise-ranking VLM prompt** (A vs B, Bradley-Terry) | Avoids score collapse; small VLMs rank better than they score | 0.5 day + Kaggle run | nothing |
+| S2 | **Other open inventories**: NASA COOLR/GLC is what we have; check Landslide4Sense, the Global Fatal Landslide DB (also news-biased), and ISRO/NRSC Bhuvan landslide atlas layers for NE India | More and better-located labels without Bhukosh | 0.5–1 day to survey and ingest | internet; licence check |
+| S3 | **Scar snapping / hand-mapping**: move each GLC point to the nearest visible scar within its accuracy radius on Sentinel-2/Google Earth; or map new scars by NDVI-drop change detection after monsoons | Fixes location error (C2) and grows n (C8) | 1–3 days (semi-manual) | your time for QA |
+| S4 | **Pre-event imagery**: date-matched Sentinel-2/Landsat composites before each dated event | Removes scar-detection leakage (C7) | 0.5 day | nothing |
+| S5 | **Larger open VLMs** (free OpenRouter gemma-4-31b / qwen3.8-27b; Kaggle L4 for Qwen3-VL-8B) | Separates "method" from "7B" | 0.5 day | OpenRouter key (free) |
+| S6 | **Few-shot / in-context examples** from *other* regions (never Aizawl) | Cheap step between zero-shot and Stage B | 0.5 day | a few non-Aizawl labelled tiles |
+| S7 | **Stage B design doc** (dual-branch encoder + susceptibility head + explanation LLM) | The main method; needs the lessons above (matched negatives, bias) | 1 day design, then weeks | GPU plan |
+| S8 | **Second study area** for transfer (e.g. a Western Ghats or Himalayan district with a mapped inventory) | Tests whether conclusions generalise beyond Aizawl | 1–2 days data + runs | inventory choice |
+| S9 | **Explanation quality metric**: rank-correlate VLM key_factors with RF importance / FR weights | Evaluates the "explanation" claim of the VLM | 0.5 day | nothing |
