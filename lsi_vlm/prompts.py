@@ -92,6 +92,10 @@ MIZORAM_CONTEXT: str = (
 
 REASON_MAX_WORDS = 60
 
+# ``score``: legacy 0-100 score. ``probability``: evidence-first answer with a
+# calibrated probability, mapped to ``score = 100 * p_landslide`` on parse.
+RESPONSE_FORMATS: tuple[str, ...] = ("score", "probability")
+
 STAGE_A_RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -501,6 +505,7 @@ def build_prompt(
     extra_instructions: str | None = None,
     stack_stats: Mapping[str, Mapping[str, Any]] | str | Path | None = None,
     include_satellite: bool = False,
+    response_format: str = "score",
 ) -> PromptBuildResult:
     """Build the Stage A zero-shot susceptibility prompt.
 
@@ -551,19 +556,46 @@ def build_prompt(
             ]
         )
 
-    parts.extend(
-        [
-            "",
-            "Task: estimate landslide susceptibility for the tile centre.",
-            "Reply with **JSON only** (no markdown fences, no extra text) using exactly:",
-            '{"class": "very_low|low|moderate|high|very_high", '
-            '"score": 0-100, "key_factors": ["..."], "reason": "<=60 words"}',
-            "- class: ordinal susceptibility class.",
-            "- score: integer or float from 0 (safe) to 100 (most susceptible).",
-            "- key_factors: short list of the main drivers you used.",
-            f"- reason: plain English, at most {REASON_MAX_WORDS} words.",
-        ]
-    )
+    if response_format not in RESPONSE_FORMATS:
+        raise ValueError(
+            f"response_format must be one of {RESPONSE_FORMATS}, got {response_format!r}"
+        )
+    if response_format == "probability":
+        parts.extend(
+            [
+                "",
+                "Task: estimate the probability that a landslide has occurred within "
+                "about 500 m of the tile centre.",
+                "First describe what you actually see in the images and the site "
+                "measurements for THIS tile, then decide.",
+                "Reply with **JSON only** (no markdown fences, no extra text), keys in "
+                "exactly this order:",
+                '{"observations": ["..."], "class": "very_low|low|moderate|high|very_high", '
+                '"p_landslide": 0.00-1.00, "key_factors": ["..."], "reason": "<=60 words"}',
+                "- observations: 2-4 concrete, tile-specific observations (terrain, "
+                "vegetation, scars, drainage, relative values vs the study area).",
+                "- class: ordinal susceptibility class.",
+                "- p_landslide: calibrated probability with two decimals. Tiles differ: "
+                "use the full 0-1 range and avoid defaulting to round values such as "
+                "0.50 or 0.85 unless the evidence is genuinely balanced.",
+                "- key_factors: short list of the main drivers you used.",
+                f"- reason: plain English, at most {REASON_MAX_WORDS} words.",
+            ]
+        )
+    else:
+        parts.extend(
+            [
+                "",
+                "Task: estimate landslide susceptibility for the tile centre.",
+                "Reply with **JSON only** (no markdown fences, no extra text) using exactly:",
+                '{"class": "very_low|low|moderate|high|very_high", '
+                '"score": 0-100, "key_factors": ["..."], "reason": "<=60 words"}',
+                "- class: ordinal susceptibility class.",
+                "- score: integer or float from 0 (safe) to 100 (most susceptible).",
+                "- key_factors: short list of the main drivers you used.",
+                f"- reason: plain English, at most {REASON_MAX_WORDS} words.",
+            ]
+        )
     if extra_instructions:
         parts.extend(["", extra_instructions.strip()])
 
@@ -624,14 +656,25 @@ def validate_prediction(obj: Mapping[str, Any]) -> VLMPrediction:
             f"invalid class {obj['class']!r}; expected one of {SUSCEPTIBILITY_CLASSES}"
         )
 
-    if "score" not in obj:
-        raise ValueError("missing required field 'score'")
-    try:
-        score = float(obj["score"])
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"score must be numeric, got {obj['score']!r}") from exc
-    if score < 0 or score > 100:
-        raise ValueError(f"score out of range [0, 100]: {score}")
+    if "score" in obj:
+        try:
+            score = float(obj["score"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"score must be numeric, got {obj['score']!r}") from exc
+        if score < 0 or score > 100:
+            raise ValueError(f"score out of range [0, 100]: {score}")
+    elif "p_landslide" in obj:
+        try:
+            p = float(obj["p_landslide"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"p_landslide must be numeric, got {obj['p_landslide']!r}"
+            ) from exc
+        if p < 0 or p > 1:
+            raise ValueError(f"p_landslide out of range [0, 1]: {p}")
+        score = 100.0 * p
+    else:
+        raise ValueError("missing required field 'score' (or 'p_landslide')")
 
     factors_raw = obj.get("key_factors", [])
     if factors_raw is None:

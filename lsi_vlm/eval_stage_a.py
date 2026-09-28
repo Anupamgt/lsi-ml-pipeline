@@ -617,6 +617,7 @@ def predict_point(
         fr_table_path=prompt_cfg.get("fr_class_table"),
         stack_stats=prompt_cfg.get("stack_stats"),
         include_satellite=sat_ok,
+        response_format=str(prompt_cfg.get("response_format") or "score"),
     )
     images = [tile.composite]
     if sat_ok:

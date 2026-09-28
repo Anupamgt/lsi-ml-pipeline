@@ -239,3 +239,45 @@ def test_continuous_and_categorical_band_counts():
     assert len(CATEGORICAL_STACK_BANDS) == 15
     assert len(SUSCEPTIBILITY_CLASSES) == 5
     assert REASON_MAX_WORDS == 60
+
+
+def test_build_prompt_probability_format_is_evidence_first():
+    built = build_prompt(scale_bar_m=1920, include_numbers=False, response_format="probability")
+    text = built.text
+    assert '"observations"' in text and '"p_landslide"' in text
+    assert text.index('"observations"') < text.index('"p_landslide"')
+    assert '"score": 0-100' not in text
+
+
+def test_build_prompt_default_format_unchanged():
+    built = build_prompt(scale_bar_m=1920, include_numbers=False)
+    assert '"score": 0-100' in built.text
+    assert "p_landslide" not in built.text
+
+
+def test_build_prompt_rejects_unknown_response_format():
+    with pytest.raises(ValueError):
+        build_prompt(scale_bar_m=1920, include_numbers=False, response_format="logits")
+
+
+def test_parse_probability_maps_to_score():
+    raw = json.dumps(
+        {
+            "observations": ["steep cleared slope", "fresh scar near centre"],
+            "class": "high",
+            "p_landslide": 0.73,
+            "key_factors": ["slope"],
+            "reason": "Steep cleared slope with a scar.",
+        }
+    )
+    pred = parse_vlm_response(raw)
+    assert pred is not None
+    assert pred.score == pytest.approx(73.0)
+    assert pred.class_ == "high"
+
+
+def test_validate_rejects_out_of_range_probability():
+    with pytest.raises(ValueError):
+        validate_prediction({"class": "low", "p_landslide": 1.4, "key_factors": [], "reason": ""})
+    with pytest.raises(ValueError):
+        validate_prediction({"class": "low", "key_factors": [], "reason": ""})
