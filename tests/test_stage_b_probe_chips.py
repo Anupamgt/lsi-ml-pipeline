@@ -68,6 +68,14 @@ def test_decide_go_weak_nogo():
     assert nogo["e"]["verdict"] == "NO-GO"
 
 
+def test_decide_ignores_post_event_sensitivity_row():
+    rows = [_row("e", "probe_lr", [0.70, 0.68, 0.72], lo=0.55), _row("-", "rf_fr", [0.5] * 3),
+            _row("e", "rf_fr_plus_emb", [0.5] * 3),
+            bp.ProbeRow("e", "probe_lr", "matched", 5, "all_22_no_post_event",
+                        [0.4, 0.4, 0.4], 0.4, 0.0, [0.2, 0.6], 0.5, 5, 110)]
+    assert bp.decide(rows, RULE)["e"]["verdict"] == "GO"
+
+
 def test_decide_requires_ci_above_half_for_go():
     rows = [_row("e", "probe_lr", [0.70, 0.66, 0.68], lo=0.45), _row("-", "rf_fr", [0.5] * 3),
             _row("e", "rf_fr_plus_emb", [0.5] * 3)]
@@ -89,6 +97,14 @@ def test_cut_chip_is_boundless_and_manifest_check(tmp_path):
     with pytest.raises(RuntimeError, match="below"):
         chips.check_manifest(man)
     chips.check_manifest(man.assign(valid_fraction=[1.0, 0.99]))
+
+
+def test_json_default_handles_numpy_ints():
+    import json
+
+    payload = {"n": np.int64(17), "dates": {"2016-02-04": np.int64(22)}}
+    out = json.loads(json.dumps(payload, default=bp._json_default))
+    assert out == {"n": 17, "dates": {"2016-02-04": 22}}
 
 
 def test_orbit_sliver_scl_does_not_consume_per_tile_budget():

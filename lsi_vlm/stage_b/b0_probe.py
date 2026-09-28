@@ -115,6 +115,16 @@ def summarise(encoder: str, method: str, design: str, ratio: int, subset: str,
                     int((y == 1).sum()), int((y == 0).sum()))
 
 
+def _json_default(o: Any):
+    if isinstance(o, np.integer):
+        return int(o)
+    if isinstance(o, np.floating):
+        return float(o)
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+
+
 def decide(rows: list[ProbeRow], rule: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Apply the pre-registered rule per encoder on the primary matched cell."""
     prim = rule["primary"]
@@ -194,10 +204,90 @@ def run(config: Path) -> tuple[list[ProbeRow], dict[str, Any]]:
                     rows.append(summarise(enc, "rf_fr_plus_emb", design, ratio, subset, plus,
                                           cfg["n_boot"], cfg["n_perm"]))
                     logger.info("%s rf+emb %s r%d %s: %.3f", enc, design, ratio, subset, rows[-1].auc_mean)
+
+    man_path = REPO / cfg["chip_manifest"]
+    if man_path.exists():
+        man = pd.read_csv(man_path)
+        post_ids = set(man.loc[man["post_event"].astype(str).str.lower().isin(("true", "1")), "point_id"])
+        prim = cfg["decision"]["primary"]
+        g = sets[(sets.design == prim["design"]) & (sets.ratio == prim["ratio"])]
+        per_seed = [gs[~((gs.target == 1) & gs.point_id.isin(post_ids))].reset_index(drop=True)
+                    for _, gs in g.groupby("seed")]
+        ys = [s.target.to_numpy() for s in per_seed]
+        xys = [s[["x", "y"]].to_numpy(float) for s in per_seed]
+        for enc, table in embs.items():
+            em = [np.stack([table[pid] for pid in s.point_id]) for s in per_seed]
+            runs = [(y, loocv_probe(e, y, xy, radius, max_k, c)) for y, xy, e in zip(ys, xys, em)]
+            rows.append(summarise(enc, "probe_lr", prim["design"], prim["ratio"],
+                                  "all_22_no_post_event", runs, cfg["n_boot"], cfg["n_perm"]))
+            logger.info("%s probe %s r%d all_22_no_post_event: %.3f",
+                        enc, prim["design"], prim["ratio"], rows[-1].auc_mean)
     return rows, cfg
 
 
-def render(rows: list[ProbeRow], cfg: dict[str, Any], verdicts: dict[str, Any]) -> str:
+def collect_provenance(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Composite window/scenes, chip-manifest summary, encoder notes, library versions."""
+    import sklearn
+
+    from lsi_vlm.stage_b import chips as chips_mod
+
+    man_path = REPO / cfg["chip_manifest"]
+    man = pd.read_csv(man_path) if man_path.exists() else pd.DataFrame()
+    pos = man[man["target"] == 1] if len(man) else man
+    date_pos = man[man["target"] == 1]["image_date"].value_counts().to_dict() if len(man) else {}
+    date_neg = man[man["target"] == 0]["image_date"].value_counts().to_dict() if len(man) else {}
+    composite = {"path": str(chips_mod.COMPOSITE.relative_to(REPO)), "present": chips_mod.COMPOSITE.exists()}
+    if chips_mod.COMPOSITE.exists():
+        import rasterio
+
+        with rasterio.open(chips_mod.COMPOSITE) as src:
+            composite["tags"] = dict(src.tags())
+            day = src.read(src.count)
+            filled = day >= 0
+            composite["filled_pct"] = round(100 * float(filled.mean()), 2)
+    enc_notes = {}
+    for name in cfg["embeddings"]:
+        for cand in (
+            REPO / "outputs_vlm" / "stage_b" / f"encoder_{name}.json",
+            REPO / "outputs_vlm" / "stage_b" / "kaggle_b0" / f"encoder_{name}.json",
+        ):
+            if cand.exists():
+                enc_notes[name] = json.loads(cand.read_text(encoding="utf-8"))
+                break
+    versions = {
+        "numpy": np.__version__,
+        "pandas": pd.__version__,
+        "sklearn": sklearn.__version__,
+        "local_python": f"{__import__('sys').version_info.major}.{__import__('sys').version_info.minor}",
+    }
+    for cand in (
+        REPO / "outputs_vlm" / "stage_b" / "kaggle_b0" / "VERSIONS.txt",
+        REPO / "outputs_vlm" / "stage_b" / "kaggle_b0" / "out" / "VERSIONS.txt",
+    ):
+        if cand.exists():
+            try:
+                versions["kaggle"] = json.loads(cand.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                versions["kaggle_raw"] = cand.read_text(encoding="utf-8")[:500]
+            break
+    return {
+        "composite": composite,
+        "manifest": {
+            "n_points": int(len(man)),
+            "valid_min": round(float(man["valid_fraction"].min()), 4) if len(man) else None,
+            "post_event_positives": int(pos["post_event"].sum()) if len(pos) else 0,
+            "n_positives": int(len(pos)),
+            "image_dates_pos": {str(k): int(v) for k, v in date_pos.items()},
+            "image_dates_neg": {str(k): int(v) for k, v in date_neg.items()},
+        },
+        "encoders": enc_notes,
+        "versions": versions,
+        "window": composite.get("tags", {}).get("window", chips_mod.WINDOW),
+    }
+
+
+def render(rows: list[ProbeRow], cfg: dict[str, Any], verdicts: dict[str, Any],
+           provenance: dict[str, Any] | None = None) -> str:
     rule = cfg["decision"]
     prim = rule["primary"]
     lines = [
@@ -213,7 +303,8 @@ def render(rows: list[ProbeRow], cfg: dict[str, Any], verdicts: dict[str, Any]) 
     ]
     for enc, v in verdicts.items():
         lines.append(f"- **{enc}: {v['verdict']}**. Probe AUC {v['probe_auc']:.3f}, "
-                     f"CI {v['probe_ci']}, RF gain per seed {v['rf_gain_per_seed']}")
+                     f"CI [{v['probe_ci'][0]:.3f}, {v['probe_ci'][1]:.3f}], "
+                     f"RF gain per seed {v['rf_gain_per_seed']}")
     lines += ["", "## Results", "",
               "| Encoder | Method | Design | Ratio | Subset | AUC mean ± sd | Seeds | Median-seed 95% CI | p | n pos/neg |",
               "|---|---|---|---|---|---|---|---|---|---|"]
@@ -225,8 +316,32 @@ def render(rows: list[ProbeRow], cfg: dict[str, Any], verdicts: dict[str, Any]) 
     lines += ["", "Buffered LOOCV (1 km); PCA and scaler fit inside each fold. `le_5km` keeps "
               "positives with location accuracy <= 5 km and all negatives of the set. "
               "`region` = unmatched hull + 5 km negatives (reported-event control track; "
-              "expect high AUC from towns)."]
+              "expect high AUC from towns). `all_22_no_post_event` drops dated positives "
+              "whose event precedes the composite (probe_lr on the primary cell only)."]
+    if provenance:
+        lines += _render_provenance(provenance)
     return "\n".join(lines) + "\n"
+
+
+def _render_provenance(prov: dict[str, Any]) -> list[str]:
+    comp = prov.get("composite", {})
+    tags = comp.get("tags", {})
+    man = prov.get("manifest", {})
+    lines = ["", "## Provenance", "",
+             f"- **Composite window**: `{prov.get('window')}` (one window for every point). "
+             f"Fill {comp.get('filled_pct')}%. Fill order: `{tags.get('fill_order', 'eo:cloud_cover then id')}`.",
+             f"- **Contributing scenes**: `{tags.get('scenes', '')}`.",
+             f"- **Skipped empty-on-AOI (orbit slivers, not counted)**: `{tags.get('skipped_empty', '')}`.",
+             f"- **Chip manifest**: {man.get('n_points')} unique points, min valid fraction "
+             f"{man.get('valid_min')}; post_event positives "
+             f"{man.get('post_event_positives')}/{man.get('n_positives')}.",
+             f"- **Image dates (positives)**: {man.get('image_dates_pos')}.",
+             f"- **Image dates (negatives)**: {man.get('image_dates_neg')}.",
+             "- **Encoders**:"]
+    for name, notes in (prov.get("encoders") or {}).items():
+        lines.append(f"  - `{name}`: {json.dumps(notes, sort_keys=True)}")
+    lines.append(f"- **Library versions**: {json.dumps(prov.get('versions', {}), sort_keys=True)}")
+    return lines
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -236,11 +351,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = p.parse_args(argv)
     rows, cfg = run(REPO / args.config)
     verdicts = decide(rows, cfg["decision"])
-    md = render(rows, cfg, verdicts)
+    provenance = collect_provenance(cfg)
+    md = render(rows, cfg, verdicts, provenance)
     (REPO / cfg["output_md"]).parent.mkdir(parents=True, exist_ok=True)
     (REPO / cfg["output_md"]).write_text(md, encoding="utf-8")
     (REPO / cfg["output_json"]).write_text(
-        json.dumps({"rows": [asdict(r) for r in rows], "verdicts": verdicts}, indent=2),
+        json.dumps({"rows": [asdict(r) for r in rows], "verdicts": verdicts,
+                    "provenance": provenance}, indent=2, default=_json_default),
         encoding="utf-8")
     logger.info("Verdicts: %s", {k: v["verdict"] for k, v in verdicts.items()})
     return 0
