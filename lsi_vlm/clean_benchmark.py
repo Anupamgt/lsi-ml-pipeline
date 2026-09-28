@@ -40,6 +40,26 @@ LOCKED_LR_AUC = 0.7707
 
 ACCURACY_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(km|m)?\s*$", re.IGNORECASE)
 
+# ESA-style LULC class codes from data/fr_class_table_17factor.csv (factor lulc).
+LULC_CLASS_LABELS: dict[int, str] = {
+    1: "Water",
+    3: "Build-up",
+    4: "Barren",
+    5: "Agriculture",
+    6: "Forest",
+}
+BUILTUP_LULC_CLASS = 3
+DEFAULT_FEATURE_DROPS: tuple[tuple[str, ...], ...] = ((), ("lulc",), ("lulc", "ndvi"))
+DEFAULT_NEGATIVE_DESIGNS: tuple[str, ...] = ("region", "matched")
+DEFAULT_MATCHED_GROWTH_M: tuple[float, ...] = (10_000.0, 20_000.0)
+# Re-run these after a reuse-json load so stratified AUCs have out-of-fold scores.
+FORCE_RERUN_KEYS: frozenset[tuple[Any, ...]] = frozenset(
+    {
+        ("foldwise_fr", "rf", "region_r5", "all_22", ()),
+        ("foldwise_fr", "lr", "region_r5", "all_22", ()),
+    }
+)
+
 
 # ─── extract_training_data import (root script; do not edit the original) ───
 
@@ -311,6 +331,7 @@ class LoocvResult:
     y_prob: np.ndarray
     skipped_folds: int = 0
     n_folds: int = 0
+    fold_index: np.ndarray = field(default_factory=lambda: np.asarray([], dtype=int))
 
 
 def foldwise_fr_loocv(
@@ -330,6 +351,7 @@ def foldwise_fr_loocv(
     n = len(codes)
     y_true: list[int] = []
     y_prob: list[float] = []
+    fold_index: list[int] = []
     skipped = 0
     factor_keys = [s.fr_table_key for s in feature_specs]
 
@@ -365,6 +387,7 @@ def foldwise_fr_loocv(
         model.fit(X_tr, y_train)
         y_true.append(int(y[i]))
         y_prob.append(float(model.predict_proba(X_te)[0, 1]))
+        fold_index.append(i)
 
     yt = np.asarray(y_true, dtype=int)
     yp = np.asarray(y_prob, dtype=np.float64)
@@ -373,7 +396,14 @@ def foldwise_fr_loocv(
         if yt.size == 0 or len(np.unique(yt)) < 2
         else float(roc_auc_score(yt, yp))
     )
-    return LoocvResult(auc=auc, y_true=yt, y_prob=yp, skipped_folds=skipped, n_folds=n)
+    return LoocvResult(
+        auc=auc,
+        y_true=yt,
+        y_prob=yp,
+        skipped_folds=skipped,
+        n_folds=n,
+        fold_index=np.asarray(fold_index, dtype=int),
+    )
 
 
 def codes_loocv(
@@ -394,6 +424,7 @@ def codes_loocv(
     n = len(codes)
     y_true: list[int] = []
     y_prob: list[float] = []
+    fold_index: list[int] = []
     skipped = 0
 
     for i in range(n):
@@ -422,6 +453,7 @@ def codes_loocv(
         model.fit(X_tr, y_train)
         y_true.append(int(y[i]))
         y_prob.append(float(model.predict_proba(X_te)[0, 1]))
+        fold_index.append(i)
 
     yt = np.asarray(y_true, dtype=int)
     yp = np.asarray(y_prob, dtype=np.float64)
@@ -430,7 +462,14 @@ def codes_loocv(
         if yt.size == 0 or len(np.unique(yt)) < 2
         else float(roc_auc_score(yt, yp))
     )
-    return LoocvResult(auc=auc, y_true=yt, y_prob=yp, skipped_folds=skipped, n_folds=n)
+    return LoocvResult(
+        auc=auc,
+        y_true=yt,
+        y_prob=yp,
+        skipped_folds=skipped,
+        n_folds=n,
+        fold_index=np.asarray(fold_index, dtype=int),
+    )
 
 
 # ─── Pseudo-absences ─────────────────────────────────────────────────────────
@@ -518,6 +557,273 @@ def northward_extent_m(pos_y: np.ndarray, neg_y: np.ndarray) -> float:
     if len(pos_y) == 0 or len(neg_y) == 0:
         return float("nan")
     return float(np.max(neg_y) - np.max(pos_y))
+
+
+# ─── Reporting-bias helpers (built-up rule, feature drops, matched LULC) ─────
+
+
+def specs_without(
+    feature_specs: Sequence[FeatureSpec],
+    drop_keys: Sequence[str],
+) -> tuple[FeatureSpec, ...]:
+    """Return specs with ``fr_table_key`` in ``drop_keys`` removed."""
+    drop = {str(k) for k in drop_keys}
+    if not drop:
+        return tuple(feature_specs)
+    known = {s.fr_table_key for s in feature_specs}
+    missing = drop - known
+    if missing:
+        raise KeyError(f"feature_drop keys not in specs: {sorted(missing)}")
+    return tuple(s for s in feature_specs if s.fr_table_key not in drop)
+
+
+def feature_frame(codes: pd.DataFrame, feature_specs: Sequence[FeatureSpec]) -> pd.DataFrame:
+    """Class-code columns that would enter X for a codes-only model."""
+    cols = [s.fr_table_key for s in feature_specs]
+    missing = [c for c in cols if c not in codes.columns]
+    if missing:
+        raise KeyError(f"codes DataFrame missing factor columns {missing}")
+    return codes.loc[:, cols]
+
+
+def feature_drop_tag(drop_keys: Sequence[str]) -> str:
+    if not drop_keys:
+        return ""
+    return "no_" + "_".join(str(k) for k in drop_keys)
+
+
+def lulc_quotas(pos_lulc: np.ndarray, ratio: int) -> dict[int, int]:
+    """Per-class negative quotas: ``quota_c = ratio * n_pos_c``."""
+    raw = np.asarray(pos_lulc, dtype=np.float64)
+    finite = raw[np.isfinite(raw)]
+    if finite.size == 0:
+        return {}
+    rounded = np.rint(finite).astype(int)
+    classes, counts = np.unique(rounded, return_counts=True)
+    k = int(ratio)
+    return {int(c): k * int(n) for c, n in zip(classes, counts)}
+
+
+def builtup_rule_scores(
+    lulc: np.ndarray,
+    builtup_class: int = BUILTUP_LULC_CLASS,
+) -> np.ndarray:
+    """Shortcut score: 1 if LULC is built-up, else 0. No fitting."""
+    raw = np.asarray(lulc, dtype=np.float64)
+    out = np.zeros(len(raw), dtype=np.float64)
+    finite = np.isfinite(raw)
+    out[finite] = (np.rint(raw[finite]) == int(builtup_class)).astype(np.float64)
+    return out
+
+
+def builtup_rule_auc(
+    lulc: np.ndarray,
+    y: np.ndarray,
+    builtup_class: int = BUILTUP_LULC_CLASS,
+) -> float:
+    scores = builtup_rule_scores(lulc, builtup_class=builtup_class)
+    y = np.asarray(y)
+    if y.size == 0 or len(np.unique(y)) < 2:
+        return float("nan")
+    return float(roc_auc_score(y, scores))
+
+
+def _stratum_auc_record(
+    name: str,
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    mask: np.ndarray,
+) -> dict[str, Any]:
+    yt = np.asarray(y_true)[mask]
+    yp = np.asarray(y_prob)[mask]
+    n_pos = int(np.sum(yt == 1))
+    n_neg = int(np.sum(yt == 0))
+    if n_pos == 0 or n_neg == 0 or len(np.unique(yt)) < 2:
+        return {
+            "stratum": name,
+            "auc": None,
+            "undefined": True,
+            "n_pos": n_pos,
+            "n_neg": n_neg,
+        }
+    return {
+        "stratum": name,
+        "auc": float(roc_auc_score(yt, yp)),
+        "undefined": False,
+        "n_pos": n_pos,
+        "n_neg": n_neg,
+    }
+
+
+def stratified_auc(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    lulc: np.ndarray,
+    builtup_class: int = BUILTUP_LULC_CLASS,
+) -> dict[str, Any]:
+    """AUC within built-up points and within non-built-up points.
+
+    A stratum with only one class is marked ``undefined`` (AUC is not a ranking
+    statistic when every labelled point is the same class).
+    """
+    raw = np.asarray(lulc, dtype=np.float64)
+    built = np.zeros(len(raw), dtype=bool)
+    finite = np.isfinite(raw)
+    built[finite] = np.rint(raw[finite]) == int(builtup_class)
+    return {
+        "builtup": _stratum_auc_record("builtup", y_true, y_prob, built),
+        "non_builtup": _stratum_auc_record("non_builtup", y_true, y_prob, ~built),
+    }
+
+
+def aggregate_stratified(runs: Sequence["SeedRun"]) -> dict[str, Any] | None:
+    """Mean stratified AUC across seeds; n_pos/n_neg from the median-AUC seed."""
+    usable = [r for r in runs if r.lulc is not None and r.y_true.size > 0]
+    if not usable:
+        return None
+    med = _median_seed_run(list(usable))
+    out: dict[str, Any] = {"median_seed": med.seed, "strata": {}}
+    for name in ("builtup", "non_builtup"):
+        aucs = []
+        undefined = 0
+        counts: list[tuple[int, int]] = []
+        for r in usable:
+            rec = stratified_auc(r.y_true, r.y_prob, r.lulc)[name]
+            if rec["undefined"] or rec["auc"] is None:
+                undefined += 1
+            else:
+                aucs.append(float(rec["auc"]))
+                counts.append((int(rec["n_pos"]), int(rec["n_neg"])))
+        if counts:
+            n_pos = int(round(float(np.mean([c[0] for c in counts]))))
+            n_neg = int(round(float(np.mean([c[1] for c in counts]))))
+        else:
+            fallback = stratified_auc(med.y_true, med.y_prob, med.lulc)[name]
+            n_pos = int(fallback["n_pos"])
+            n_neg = int(fallback["n_neg"])
+        out["strata"][name] = {
+            "auc_mean": float(np.mean(aucs)) if aucs else None,
+            "auc_sd": float(np.std(aucs, ddof=1)) if len(aucs) > 1 else (0.0 if aucs else None),
+            "undefined_seeds": undefined,
+            "n_pos": n_pos,
+            "n_neg": n_neg,
+            "undefined": not aucs,
+        }
+    return out
+
+
+@dataclass
+class MatchedDraw:
+    x: np.ndarray
+    y: np.ndarray
+    codes: pd.DataFrame
+    quotas: dict[int, int]
+    growth: dict[int, float]
+    notes: str = ""
+
+
+def sample_lulc_matched_negatives(
+    pos_lulc: np.ndarray,
+    ratio: int,
+    seed: int,
+    region_pools: dict[float, tuple[np.ndarray, np.ndarray, pd.DataFrame]],
+    *,
+    base_buffer_m: float = 5000.0,
+    growth_steps_m: Sequence[float] = DEFAULT_MATCHED_GROWTH_M,
+) -> MatchedDraw:
+    """Sample negatives whose LULC counts match ``ratio ×`` the positive counts.
+
+    ``region_pools[buffer_m] = (x, y, codes)`` must already be hull-restricted
+    and ≥ the min-distance rule. Classes that cannot fill their quota in the
+    base region try each growth buffer in order (that class only).
+    """
+    quotas = lulc_quotas(pos_lulc, ratio)
+    buffers = [float(base_buffer_m), *[float(b) for b in growth_steps_m]]
+    # Unique, increasing.
+    seen_b: list[float] = []
+    for b in buffers:
+        if b not in seen_b:
+            seen_b.append(b)
+    buffers = seen_b
+
+    rng = np.random.default_rng(int(seed))
+    picked_x: list[np.ndarray] = []
+    picked_y: list[np.ndarray] = []
+    picked_c: list[pd.DataFrame] = []
+    growth: dict[int, float] = {}
+    notes_parts: list[str] = []
+
+    for cls, quota in sorted(quotas.items()):
+        if quota <= 0:
+            continue
+        chosen_buf: float | None = None
+        cls_x = cls_y = None
+        cls_codes = None
+        last_n = 0
+        for buf in buffers:
+            if buf not in region_pools:
+                continue
+            cx, cy, cc = region_pools[buf]
+            if "lulc" not in cc.columns:
+                raise KeyError("candidate codes missing 'lulc'")
+            raw = np.asarray(cc["lulc"], dtype=np.float64)
+            mask = np.isfinite(raw) & (np.rint(raw).astype(int) == int(cls))
+            last_n = int(mask.sum())
+            if last_n >= quota:
+                chosen_buf = buf
+                cls_x, cls_y = cx[mask], cy[mask]
+                cls_codes = cc.loc[mask].reset_index(drop=True)
+                break
+        if chosen_buf is None or cls_x is None or cls_codes is None:
+            raise RuntimeError(
+                f"LULC class {cls}: only {last_n} region candidates; need {quota}."
+            )
+        idx = rng.choice(len(cls_x), size=quota, replace=False)
+        picked_x.append(np.asarray(cls_x)[idx])
+        picked_y.append(np.asarray(cls_y)[idx])
+        picked_c.append(cls_codes.iloc[idx].reset_index(drop=True))
+        growth[int(cls)] = float(chosen_buf)
+        if chosen_buf > float(base_buffer_m) + 1e-6:
+            notes_parts.append(
+                f"class {cls} ({LULC_CLASS_LABELS.get(int(cls), '?')}): "
+                f"grew to {chosen_buf / 1000.0:.0f} km ({quota} of {last_n})"
+            )
+
+    if not picked_x:
+        raise RuntimeError("No LULC-matched negatives requested.")
+    order = rng.permutation(sum(len(a) for a in picked_x))
+    x = np.concatenate(picked_x)[order]
+    y = np.concatenate(picked_y)[order]
+    codes = pd.concat(picked_c, ignore_index=True).iloc[order].reset_index(drop=True)
+    notes = "; ".join(notes_parts) if notes_parts else "all classes filled at base buffer"
+    return MatchedDraw(
+        x=np.asarray(x, dtype=np.float64),
+        y=np.asarray(y, dtype=np.float64),
+        codes=codes,
+        quotas=quotas,
+        growth=growth,
+        notes=notes,
+    )
+
+
+def experiment_key(
+    encoding: str,
+    model: str,
+    negatives: str,
+    subset: str,
+    feature_drop: Sequence[str] = (),
+) -> tuple[Any, ...]:
+    return (encoding, model, negatives, subset, tuple(feature_drop))
+
+
+def experiment_key_of(result: "ExperimentResult") -> tuple[Any, ...]:
+    return experiment_key(
+        result.encoding,
+        result.model,
+        result.negatives,
+        result.subset,
+        result.feature_drop,
+    )
 
 
 # ─── Neighbourhood (modal class) ─────────────────────────────────────────────
@@ -664,9 +970,21 @@ class CleanBenchmarkConfig:
     include_codes: bool = True
     include_neighbourhood: bool = True
     include_accuracy_subsets: bool = True
+    include_builtup_rule: bool = True
     n_estimators: int | None = None
     n_jobs: int = -1
     slope_raster: Path | None = None
+    negative_designs: tuple[str, ...] = DEFAULT_NEGATIVE_DESIGNS
+    feature_drops: tuple[tuple[str, ...], ...] = DEFAULT_FEATURE_DROPS
+    matched_growth_m: tuple[float, ...] = DEFAULT_MATCHED_GROWTH_M
+    export_vlm_points: bool = True
+    vlm_export_ratio: int = 1
+    vlm_export_seeds: tuple[int, ...] = (0, 1, 2)
+    vlm_export_dir: Path | None = None
+    reuse_json: Path | None = None
+    new_rows_only: bool = False
+    time_budget_s: float | None = None
+    builtup_class: int = BUILTUP_LULC_CLASS
 
 
 def load_clean_config(path: Path, *, fast: bool = False) -> CleanBenchmarkConfig:
@@ -684,6 +1002,26 @@ def load_clean_config(path: Path, *, fast: bool = False) -> CleanBenchmarkConfig
         return p if p.is_absolute() else (root / p).resolve()
 
     slope = raw.get("slope_raster")
+    raw_drops = raw.get("feature_drops")
+    if raw_drops is None:
+        feature_drops = DEFAULT_FEATURE_DROPS
+    else:
+        feature_drops = tuple(tuple(str(x) for x in drop) for drop in raw_drops)
+    designs = raw.get("negative_designs")
+    negative_designs = (
+        DEFAULT_NEGATIVE_DESIGNS
+        if not designs
+        else tuple(str(d) for d in designs)
+    )
+    growth = raw.get("matched_growth_m")
+    matched_growth_m = (
+        DEFAULT_MATCHED_GROWTH_M
+        if not growth
+        else tuple(float(x) for x in growth)
+    )
+    export_seeds = raw.get("vlm_export_seeds")
+    reuse = raw.get("reuse_json")
+    export_dir = raw.get("vlm_export_dir", "data/benchmark_points")
     return CleanBenchmarkConfig(
         study_config=_p(raw.get("study_config", "configs/aizawl.yaml")),
         output_dir=_p(raw.get("output_dir", "outputs_vlm/clean_benchmark")),
@@ -707,11 +1045,31 @@ def load_clean_config(path: Path, *, fast: bool = False) -> CleanBenchmarkConfig
         include_codes=bool(raw.get("include_codes", True)),
         include_neighbourhood=bool(raw.get("include_neighbourhood", True)),
         include_accuracy_subsets=bool(raw.get("include_accuracy_subsets", True)),
+        include_builtup_rule=bool(raw.get("include_builtup_rule", True)),
         n_estimators=(
             None if raw.get("n_estimators") is None else int(raw["n_estimators"])
         ),
         n_jobs=int(raw.get("n_jobs", -1)),
         slope_raster=_p(slope) if slope else None,
+        negative_designs=negative_designs,
+        feature_drops=feature_drops,
+        matched_growth_m=matched_growth_m,
+        export_vlm_points=bool(raw.get("export_vlm_points", True)),
+        vlm_export_ratio=int(raw.get("vlm_export_ratio", 1)),
+        vlm_export_seeds=(
+            (0, 1, 2)
+            if not export_seeds
+            else tuple(int(s) for s in export_seeds)
+        ),
+        vlm_export_dir=_p(export_dir) if export_dir else None,
+        reuse_json=_p(reuse) if reuse else None,
+        new_rows_only=bool(raw.get("new_rows_only", False)),
+        time_budget_s=(
+            None
+            if raw.get("time_budget_s") in (None, "", False)
+            else float(raw["time_budget_s"])
+        ),
+        builtup_class=int(raw.get("builtup_class", BUILTUP_LULC_CLASS)),
     )
 
 
@@ -743,6 +1101,8 @@ class SeedRun:
     neg_north_extent_m: float
     pos_y_max: float
     neg_y_max: float
+    lulc: np.ndarray | None = None
+    growth: dict[int, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -768,6 +1128,9 @@ class ExperimentResult:
     mean_neg_north_extent_m: float
     notes: str = ""
     seed_runs: list[SeedRun] = field(default_factory=list)
+    feature_drop: tuple[str, ...] = ()
+    stratified: dict[str, Any] | None = None
+    matched_growth: dict[str, Any] | None = None
 
 
 def _auc_summary(values: list[float]) -> tuple[float, float, float, float]:
@@ -878,6 +1241,9 @@ def run_seed_bundle(
         buffer_radius,
         alpha,
     )
+    lulc = None
+    if "lulc" in codes.columns and result.fold_index.size:
+        lulc = codes["lulc"].to_numpy(dtype=np.float64)[result.fold_index]
     return SeedRun(
         seed=int(seed),
         auc=result.auc,
@@ -888,6 +1254,7 @@ def run_seed_bundle(
         neg_north_extent_m=northward_extent_m(pos_xy[:, 1], np.asarray(neg_y)),
         pos_y_max=float(np.max(pos_xy[:, 1])),
         neg_y_max=float(np.max(neg_y)) if len(neg_y) else float("nan"),
+        lulc=lulc,
     )
 
 
@@ -902,17 +1269,47 @@ def summarize_experiment(
     n_boot: int,
     n_perm: int,
     notes: str = "",
+    feature_drop: Sequence[str] = (),
 ) -> ExperimentResult:
     aucs = [r.auc for r in runs]
     mean, sd, p025, p975 = _auc_summary(aucs)
     med = _median_seed_run(runs)
-    boot_mean, boot_lo, boot_hi = bootstrap_auc_ci(
-        med.y_true, med.y_prob, n_boot=n_boot, seed=med.seed
-    )
-    perm_p = permutation_auc_pvalue(
-        med.y_true, med.y_prob, n_perm=n_perm, seed=med.seed
-    )
+    if med.y_true.size and len(np.unique(med.y_true)) >= 2:
+        boot_mean, boot_lo, boot_hi = bootstrap_auc_ci(
+            med.y_true, med.y_prob, n_boot=n_boot, seed=med.seed
+        )
+        perm_p = permutation_auc_pvalue(
+            med.y_true, med.y_prob, n_perm=n_perm, seed=med.seed
+        )
+    else:
+        boot_mean = boot_lo = boot_hi = perm_p = float("nan")
     extents = [r.neg_north_extent_m for r in runs if np.isfinite(r.neg_north_extent_m)]
+    growth_used = [r.growth for r in runs if r.growth]
+    matched_growth = None
+    if growth_used:
+        classes = sorted({c for g in growth_used for c in g})
+        matched_growth = {
+            str(c): {
+                "buffers_m": [float(g[c]) for g in growth_used if c in g],
+                "max_buffer_m": max(float(g[c]) for g in growth_used if c in g),
+            }
+            for c in classes
+        }
+    extra = []
+    drop = tuple(feature_drop)
+    if drop:
+        extra.append("dropped " + ", ".join(drop))
+    if matched_growth:
+        grew = [
+            f"LULC {c} max {rec['max_buffer_m'] / 1000.0:.0f} km"
+            for c, rec in matched_growth.items()
+            if rec["max_buffer_m"] > 5000.0 + 1e-6
+        ]
+        if grew:
+            extra.append("matched growth: " + "; ".join(grew))
+    full_notes = notes
+    if extra:
+        full_notes = (notes + " | " if notes else "") + "; ".join(extra)
     return ExperimentResult(
         name=name,
         encoding=encoding,
@@ -933,8 +1330,54 @@ def summarize_experiment(
         boot_hi=boot_hi,
         perm_p=perm_p,
         mean_neg_north_extent_m=float(np.mean(extents)) if extents else float("nan"),
-        notes=notes,
+        notes=full_notes,
         seed_runs=runs,
+        feature_drop=drop,
+        stratified=aggregate_stratified(runs),
+        matched_growth=matched_growth,
+    )
+
+
+def run_builtup_rule_seed(
+    pos_xy: np.ndarray,
+    pos_codes: pd.DataFrame,
+    neg_x: np.ndarray,
+    neg_y: np.ndarray,
+    neg_codes: pd.DataFrame,
+    seed: int,
+    builtup_class: int = BUILTUP_LULC_CLASS,
+    growth: dict[int, float] | None = None,
+) -> SeedRun:
+    """Score = 1 if lulc == built-up else 0. No model is fitted."""
+    if "lulc" not in pos_codes.columns or "lulc" not in neg_codes.columns:
+        raise KeyError("builtup_rule requires an 'lulc' column on both point sets")
+    lulc = np.concatenate(
+        [
+            pos_codes["lulc"].to_numpy(dtype=np.float64),
+            neg_codes["lulc"].to_numpy(dtype=np.float64),
+        ]
+    )
+    y = np.concatenate(
+        [np.ones(len(pos_xy), dtype=int), np.zeros(len(neg_x), dtype=int)]
+    )
+    scores = builtup_rule_scores(lulc, builtup_class=builtup_class)
+    auc = (
+        float("nan")
+        if y.size == 0 or len(np.unique(y)) < 2
+        else float(roc_auc_score(y, scores))
+    )
+    return SeedRun(
+        seed=int(seed),
+        auc=auc,
+        y_true=y,
+        y_prob=scores,
+        n_pos=int(len(pos_xy)),
+        n_neg=int(len(neg_x)),
+        neg_north_extent_m=northward_extent_m(pos_xy[:, 1], np.asarray(neg_y)),
+        pos_y_max=float(np.max(pos_xy[:, 1])) if len(pos_xy) else float("nan"),
+        neg_y_max=float(np.max(neg_y)) if len(neg_y) else float("nan"),
+        lulc=lulc,
+        growth=dict(growth or {}),
     )
 
 
@@ -972,6 +1415,162 @@ def build_region_pool(
         min_slope_deg=cfg.min_slope_deg,
         slope_values=slope_values,
     )
+
+
+def load_raw_pixel_pool(
+    feature_specs: Sequence[FeatureSpec],
+    cfg: CleanBenchmarkConfig,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+    """Full stride pool plus optional slope values (aligned)."""
+    _, build_pool = _extract_helpers()
+    spec = _pool_spec(feature_specs)
+    pool_x, pool_y = build_pool(spec.raster_path, stride=cfg.pool_stride)
+    slope_values = None
+    if cfg.min_slope_deg is not None:
+        slope_path = cfg.slope_raster or (_repo_root() / "final_maps" / "Slope_FINAL.tif")
+        slope_values = sample_raster_vectorized(slope_path, pool_x, pool_y)
+    return pool_x, pool_y, slope_values
+
+
+def candidates_with_codes_at_buffer(
+    pool_x: np.ndarray,
+    pool_y: np.ndarray,
+    pos_xy: np.ndarray,
+    feature_specs: Sequence[FeatureSpec],
+    cfg: CleanBenchmarkConfig,
+    buffer_m: float,
+    slope_values: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, pd.DataFrame]:
+    cx, cy = filter_region_candidates(
+        pool_x,
+        pool_y,
+        pos_xy,
+        region_buffer_m=float(buffer_m),
+        min_sample_buffer_m=cfg.min_sample_buffer_m,
+        min_slope_deg=cfg.min_slope_deg,
+        slope_values=slope_values,
+    )
+    cc = sample_class_codes(cx, cy, feature_specs)
+    ok = _finite_codes_mask(cc)
+    return cx[ok], cy[ok], cc.loc[ok].reset_index(drop=True)
+
+
+def experiment_result_from_payload(d: dict[str, Any]) -> ExperimentResult:
+    """Rehydrate a previously written experiment (seed scores only)."""
+    seed_aucs = list(d.get("seed_aucs") or [])
+    seed_north = list(d.get("seed_north_extent_m") or [])
+    runs: list[SeedRun] = []
+    for i, auc in enumerate(seed_aucs):
+        north = float(seed_north[i]) if i < len(seed_north) else float("nan")
+        seed = int(d["median_seed"]) if len(seed_aucs) == 1 and d.get("median_seed") is not None else i
+        runs.append(
+            SeedRun(
+                seed=seed,
+                auc=float(auc),
+                y_true=np.asarray([], dtype=int),
+                y_prob=np.asarray([], dtype=np.float64),
+                n_pos=int(d.get("n_pos") or 0),
+                n_neg=0,
+                neg_north_extent_m=north,
+                pos_y_max=float("nan"),
+                neg_y_max=float("nan"),
+            )
+        )
+    drop = tuple(str(x) for x in (d.get("feature_drop") or ()))
+    return ExperimentResult(
+        name=str(d["name"]),
+        encoding=str(d["encoding"]),
+        model=str(d["model"]),
+        negatives=str(d["negatives"]),
+        subset=str(d["subset"]),
+        ratio=None if d.get("ratio") is None else float(d["ratio"]),
+        n_pos=int(d.get("n_pos") or 0),
+        n_seeds=int(d.get("n_seeds") or len(runs)),
+        auc_mean=float(d.get("auc_mean", float("nan"))),
+        auc_sd=float(d.get("auc_sd", float("nan"))),
+        auc_p025=float(d.get("auc_p025", float("nan"))),
+        auc_p975=float(d.get("auc_p975", float("nan"))),
+        median_seed=d.get("median_seed"),
+        median_auc=float(d.get("median_auc", float("nan"))),
+        boot_mean=float(d.get("boot_mean", float("nan"))),
+        boot_lo=float(d.get("boot_lo", float("nan"))),
+        boot_hi=float(d.get("boot_hi", float("nan"))),
+        perm_p=float(d.get("perm_p", float("nan"))),
+        mean_neg_north_extent_m=float(d.get("mean_neg_north_extent_m", float("nan"))),
+        notes=str(d.get("notes") or ""),
+        seed_runs=runs,
+        feature_drop=drop,
+        stratified=d.get("stratified"),
+        matched_growth=d.get("matched_growth"),
+    )
+
+
+def load_previous_results(path: Path) -> list[ExperimentResult]:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    return [experiment_result_from_payload(d) for d in payload.get("experiments") or []]
+
+
+def write_matched_point_csv(
+    path: Path,
+    pos_xy: np.ndarray,
+    pos_lulc: np.ndarray,
+    draw: MatchedDraw,
+) -> Path:
+    """Write ``x,y,target,lulc`` (EPSG:32646), same coordinate convention as the training CSV."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    xs = np.concatenate([pos_xy[:, 0], draw.x])
+    ys = np.concatenate([pos_xy[:, 1], draw.y])
+    target = np.concatenate(
+        [np.ones(len(pos_xy), dtype=int), np.zeros(len(draw.x), dtype=int)]
+    )
+    lulc = np.concatenate(
+        [np.asarray(pos_lulc, dtype=np.float64), draw.codes["lulc"].to_numpy(dtype=np.float64)]
+    )
+    df = pd.DataFrame({"x": xs, "y": ys, "target": target, "lulc": np.rint(lulc).astype(int)})
+    df.to_csv(path, index=False)
+    return path
+
+
+def write_benchmark_points_readme(path: Path) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        """# Aizawl benchmark point sets (physical-susceptibility track)
+
+These CSVs are the **LULC-matched** negative design for VLM comparison. NASA GLC
+positives are news-reported events (15/22 sit on LULC class 3, Build-up, 1.6% of
+the study area). Unmatched hull+5 km negatives almost never land on built-up, so
+a one-feature rule `lulc == 3` reaches AUC ≈ 0.83 and beats clean RF. That is
+**reporting bias**, not physical susceptibility.
+
+GSI Bhukosh mapped polygons are **not available**. Labels stay the 22 GLC points.
+
+## Design
+
+- **Positives:** the 22 GLC landslides (same coordinates as
+  `data/landslide_training_data.csv`, `target=1`).
+- **Negatives:** sampled in the convex hull of the positives + 5 km, at least
+  500 m from every positive. Per LULC class `c`, the negative count is
+  `quota_c = k × n_pos_c` (exact). If class `c` is short inside the 5 km region,
+  only that class may grow to 10 km, then 20 km.
+- **Ratio 1 (these files):** 22 positives + 22 matched negatives — the VLM-sized
+  set. Ratio 5 is for ML stability and is not exported here.
+- **Seeds 0, 1, 2.** Each seed is an independent matched draw.
+- **CRS:** EPSG:32646. Columns `x,y` use the same metre convention as
+  `data/landslide_training_data.csv`.
+- **LULC class codes** (from `data/fr_class_table_17factor.csv`, factor `lulc`):
+  1 Water, 3 Build-up, 4 Barren, 5 Agriculture, 6 Forest.
+
+By construction the built-up rule scores about 0.5 on these files. Use them for
+the **physical-susceptibility** VLM track. The unmatched region-restricted
+negatives remain the **reported-event** control track.
+
+Aizawl is the test set only. Do not fine-tune a VLM on these points.
+""",
+        encoding="utf-8",
+    )
+    return path
 
 
 def _finite_codes_mask(codes: pd.DataFrame) -> np.ndarray:
@@ -1047,8 +1646,26 @@ def _subset_label(max_m: float | None) -> str:
     return f"le_{int(max_m)}m"
 
 
-def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], dict[str, Any]]:
+def _experiment_name(
+    encoding: str,
+    negatives: str,
+    model: str,
+    subset: str,
+    feature_drop: Sequence[str] = (),
+) -> str:
+    base = f"{encoding}|{negatives}|{model}|{subset}"
+    tag = feature_drop_tag(feature_drop)
+    return f"{base}|{tag}" if tag else base
+
+
+def run_experiments(
+    cfg: CleanBenchmarkConfig,
+    *,
+    fast: bool = False,
+) -> tuple[list[ExperimentResult], dict[str, Any]]:
     t0 = time.perf_counter()
+    deadline = (t0 + float(cfg.time_budget_s)) if cfg.time_budget_s else None
+    timed_out = False
     study = apply_study_config(load_study_config(cfg.study_config, repo_root=_repo_root()))
     import lsi_pipeline.feature_registry as reg
 
@@ -1066,6 +1683,45 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
     models = model_params_pair(cfg)
     encodings = _encodings(cfg)
     seeds = [cfg.seed_start + i for i in range(cfg.seeds)]
+    designs = set(cfg.negative_designs)
+    drops = [tuple(d) for d in cfg.feature_drops]
+    if not drops:
+        drops = [()]
+
+    results: list[ExperimentResult] = []
+    reused_keys: set[tuple[Any, ...]] = set()
+    if cfg.reuse_json is not None and Path(cfg.reuse_json).is_file():
+        results = load_previous_results(cfg.reuse_json)
+        reused_keys = {experiment_key_of(r) for r in results}
+        logger.info("Reused %d experiments from %s", len(results), cfg.reuse_json)
+
+    def _over_budget() -> bool:
+        nonlocal timed_out
+        if deadline is not None and time.perf_counter() >= deadline:
+            timed_out = True
+            logger.warning("Time budget reached (%.0f s); stopping new rows", cfg.time_budget_s)
+            return True
+        return timed_out
+
+    def _want(key: tuple[Any, ...]) -> bool:
+        if key in FORCE_RERUN_KEYS:
+            return True
+        if key in reused_keys:
+            return False
+        return True
+
+    def _add(exp: ExperimentResult) -> None:
+        key = experiment_key_of(exp)
+        results[:] = [r for r in results if experiment_key_of(r) != key]
+        results.append(exp)
+        reused_keys.add(key)
+
+    def _checkpoint(meta_now: dict[str, Any]) -> None:
+        try:
+            md, payload = build_report(results, meta_now, fast=fast)
+            write_report(md, payload, cfg.output_dir)
+        except Exception:
+            logger.exception("Checkpoint write failed")
 
     legacy_nx = legacy_ny = None
     legacy_codes = None
@@ -1087,10 +1743,40 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
             ]
         )
 
-    results: list[ExperimentResult] = []
     meta_pools: dict[str, Any] = {}
+    exported: list[str] = []
+    raw_pool: tuple[np.ndarray, np.ndarray, np.ndarray | None] | None = None
+
+    def _raw_pool() -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+        nonlocal raw_pool
+        if raw_pool is None:
+            raw_pool = load_raw_pixel_pool(feature_specs, cfg)
+        return raw_pool
+
+    def _meta(extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        payload = {
+            "runtime_s": time.perf_counter() - t0,
+            "alpha": cfg.alpha,
+            "buffer_radius": cfg.buffer_radius,
+            "region_buffer_m": cfg.region_buffer_m,
+            "min_sample_buffer_m": cfg.min_sample_buffer_m,
+            "seeds": cfg.seeds,
+            "n_estimators": cfg.n_estimators,
+            "n_jobs": cfg.n_jobs,
+            "pools": meta_pools,
+            "n_experiments": len(results),
+            "negative_designs": list(cfg.negative_designs),
+            "feature_drops": [list(d) for d in cfg.feature_drops],
+            "timed_out": timed_out,
+            "exported_vlm_points": exported,
+        }
+        if extra:
+            payload.update(extra)
+        return payload
 
     for subset_name, max_m, subset_note in subsets:
+        if _over_budget():
+            break
         mask = accuracy_subset_mask(positives["location_accuracy_m"].to_numpy(), max_m)
         pos = positives.loc[mask].reset_index(drop=True)
         pos_xy = pos[["x", "y"]].to_numpy(dtype=np.float64)
@@ -1100,7 +1786,6 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
 
         cand_x, cand_y = build_region_pool(feature_specs, pos_xy, cfg)
         logger.info("  region candidates: %d", len(cand_x))
-        # Pre-sample codes on the candidate pool (once per subset).
         cand_codes = sample_class_codes(cand_x, cand_y, feature_specs)
         ok = _finite_codes_mask(cand_codes)
         cand_x, cand_y = cand_x[ok], cand_y[ok]
@@ -1113,9 +1798,60 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
             "pos_y_min": float(pos_xy[:, 1].min()),
         }
 
+        region_pools: dict[float, tuple[np.ndarray, np.ndarray, pd.DataFrame]] = {
+            float(cfg.region_buffer_m): (cand_x, cand_y, cand_codes),
+        }
+
+        def pool_at(buffer_m: float) -> tuple[np.ndarray, np.ndarray, pd.DataFrame]:
+            key = float(buffer_m)
+            if key not in region_pools:
+                px, py, slope = _raw_pool()
+                region_pools[key] = candidates_with_codes_at_buffer(
+                    px, py, pos_xy, feature_specs, cfg, key, slope_values=slope
+                )
+                logger.info(
+                    "  candidates at %.0f m: %d",
+                    key,
+                    len(region_pools[key][0]),
+                )
+            return region_pools[key]
+
+        if (
+            subset_name == "all_22"
+            and cfg.export_vlm_points
+            and "matched" in designs
+            and cfg.vlm_export_dir is not None
+        ):
+            export_dir = Path(cfg.vlm_export_dir)
+            write_benchmark_points_readme(export_dir / "README.md")
+            for seed in cfg.vlm_export_seeds:
+                for buf in (cfg.region_buffer_m, *cfg.matched_growth_m):
+                    pool_at(buf)
+                draw = sample_lulc_matched_negatives(
+                    pos_codes["lulc"].to_numpy(dtype=np.float64),
+                    int(cfg.vlm_export_ratio),
+                    int(seed),
+                    region_pools,
+                    base_buffer_m=cfg.region_buffer_m,
+                    growth_steps_m=cfg.matched_growth_m,
+                )
+                out = export_dir / f"matched_ratio{int(cfg.vlm_export_ratio)}_seed{int(seed)}.csv"
+                write_matched_point_csv(
+                    out, pos_xy, pos_codes["lulc"].to_numpy(dtype=np.float64), draw
+                )
+                exported.append(str(out.relative_to(_repo_root()) if out.is_relative_to(_repo_root()) else out))
+                logger.info("  wrote %s (%s)", out.name, draw.notes)
+
+        skip_old_ml = bool(cfg.new_rows_only)
+
         if subset_name == "all_22" and cfg.include_legacy_negatives and legacy_nx is not None:
             for encoding in encodings:
                 for model_name, (model_cls, params) in models.items():
+                    key = experiment_key(encoding, model_name, "legacy_draw", subset_name, ())
+                    if skip_old_ml and key not in FORCE_RERUN_KEYS and key in reused_keys:
+                        continue
+                    if not _want(key) or _over_budget():
+                        continue
                     logger.info("  legacy / %s / %s", encoding, model_name)
                     run = run_seed_bundle(
                         encoding=encoding,
@@ -1133,9 +1869,9 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
                         alpha=cfg.alpha,
                         seed=42,
                     )
-                    results.append(
+                    _add(
                         summarize_experiment(
-                            name=f"{encoding}|legacy|{model_name}|{subset_name}",
+                            name=_experiment_name(encoding, "legacy", model_name, subset_name),
                             encoding=encoding,
                             model=model_name,
                             negatives="legacy_draw",
@@ -1147,57 +1883,262 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
                             notes="Single historical pseudo-absence draw (seed 42)",
                         )
                     )
-
-        for ratio in cfg.neg_per_pos:
-            n_neg = int(ratio) * n_pos
-            for encoding in encodings:
-                for model_name, (model_cls, params) in models.items():
-                    logger.info(
-                        "  region r=%s / %s / %s / %d seeds",
-                        ratio,
-                        encoding,
-                        model_name,
-                        len(seeds),
+            if cfg.include_builtup_rule and not _over_budget():
+                key = experiment_key("builtup_rule", "rule", "legacy_draw", subset_name, ())
+                if _want(key):
+                    logger.info("  legacy / builtup_rule")
+                    run = run_builtup_rule_seed(
+                        pos_xy,
+                        pos_codes,
+                        legacy_nx,
+                        legacy_ny,
+                        legacy_codes,
+                        seed=42,
+                        builtup_class=cfg.builtup_class,
                     )
-                    runs: list[SeedRun] = []
-                    for seed in seeds:
-                        nx, ny, nc = sample_region_negatives_with_codes(
-                            cand_x, cand_y, n_neg, seed, feature_specs, cached_codes=cand_codes
-                        )
-                        runs.append(
-                            run_seed_bundle(
-                                encoding=encoding,
-                                model_name=model_name,
-                                model_cls=model_cls,
-                                model_params=params,
-                                pos_xy=pos_xy,
-                                pos_codes=pos_codes,
-                                neg_x=nx,
-                                neg_y=ny,
-                                neg_codes=nc,
-                                fr_table=fr_table,
-                                feature_specs=feature_specs,
-                                buffer_radius=cfg.buffer_radius,
-                                alpha=cfg.alpha,
-                                seed=seed,
-                            )
-                        )
-                    results.append(
+                    _add(
                         summarize_experiment(
-                            name=f"{encoding}|region_r{ratio}|{model_name}|{subset_name}",
-                            encoding=encoding,
-                            model=model_name,
-                            negatives=f"region_r{ratio}",
+                            name=_experiment_name("builtup_rule", "legacy", "rule", subset_name),
+                            encoding="builtup_rule",
+                            model="rule",
+                            negatives="legacy_draw",
                             subset=subset_name,
-                            ratio=float(ratio),
-                            runs=runs,
+                            ratio=1.0,
+                            runs=[run],
                             n_boot=cfg.n_boot,
                             n_perm=cfg.n_perm,
-                            notes=subset_note,
+                            notes="Shortcut: score=1 if lulc==3 else 0 (no fit)",
                         )
                     )
 
-        if subset_name == "all_22" and cfg.include_neighbourhood:
+        if "region" in designs:
+            for ratio in cfg.neg_per_pos:
+                if _over_budget():
+                    break
+                n_neg = int(ratio) * n_pos
+                for drop in drops:
+                    if drop and subset_name != "all_22":
+                        continue
+                    kept_specs = specs_without(feature_specs, drop)
+                    for encoding in encodings:
+                        for model_name, (model_cls, params) in models.items():
+                            key = experiment_key(
+                                encoding, model_name, f"region_r{ratio}", subset_name, drop
+                            )
+                            is_old = not drop
+                            if skip_old_ml and is_old and key not in FORCE_RERUN_KEYS and key in reused_keys:
+                                continue
+                            if not _want(key) or _over_budget():
+                                continue
+                            logger.info(
+                                "  region r=%s / %s / %s / drop=%s / %d seeds",
+                                ratio,
+                                encoding,
+                                model_name,
+                                drop or "none",
+                                len(seeds),
+                            )
+                            runs = []
+                            for seed in seeds:
+                                nx, ny, nc = sample_region_negatives_with_codes(
+                                    cand_x,
+                                    cand_y,
+                                    n_neg,
+                                    seed,
+                                    feature_specs,
+                                    cached_codes=cand_codes,
+                                )
+                                runs.append(
+                                    run_seed_bundle(
+                                        encoding=encoding,
+                                        model_name=model_name,
+                                        model_cls=model_cls,
+                                        model_params=params,
+                                        pos_xy=pos_xy,
+                                        pos_codes=pos_codes,
+                                        neg_x=nx,
+                                        neg_y=ny,
+                                        neg_codes=nc,
+                                        fr_table=fr_table,
+                                        feature_specs=kept_specs,
+                                        buffer_radius=cfg.buffer_radius,
+                                        alpha=cfg.alpha,
+                                        seed=seed,
+                                    )
+                                )
+                            _add(
+                                summarize_experiment(
+                                    name=_experiment_name(
+                                        encoding, f"region_r{ratio}", model_name, subset_name, drop
+                                    ),
+                                    encoding=encoding,
+                                    model=model_name,
+                                    negatives=f"region_r{ratio}",
+                                    subset=subset_name,
+                                    ratio=float(ratio),
+                                    runs=runs,
+                                    n_boot=cfg.n_boot,
+                                    n_perm=cfg.n_perm,
+                                    notes=subset_note,
+                                    feature_drop=drop,
+                                )
+                            )
+                            _checkpoint(_meta())
+                if cfg.include_builtup_rule and subset_name == "all_22" and not _over_budget():
+                    key = experiment_key("builtup_rule", "rule", f"region_r{ratio}", subset_name, ())
+                    if _want(key):
+                        logger.info("  region r=%s / builtup_rule / %d seeds", ratio, len(seeds))
+                        runs = []
+                        for seed in seeds:
+                            nx, ny, nc = sample_region_negatives_with_codes(
+                                cand_x, cand_y, n_neg, seed, feature_specs, cached_codes=cand_codes
+                            )
+                            runs.append(
+                                run_builtup_rule_seed(
+                                    pos_xy,
+                                    pos_codes,
+                                    nx,
+                                    ny,
+                                    nc,
+                                    seed=seed,
+                                    builtup_class=cfg.builtup_class,
+                                )
+                            )
+                        _add(
+                            summarize_experiment(
+                                name=_experiment_name(
+                                    "builtup_rule", f"region_r{ratio}", "rule", subset_name
+                                ),
+                                encoding="builtup_rule",
+                                model="rule",
+                                negatives=f"region_r{ratio}",
+                                subset=subset_name,
+                                ratio=float(ratio),
+                                runs=runs,
+                                n_boot=cfg.n_boot,
+                                n_perm=cfg.n_perm,
+                                notes="Shortcut: score=1 if lulc==3 else 0 (no fit)",
+                            )
+                        )
+                        _checkpoint(_meta())
+
+        if "matched" in designs and subset_name == "all_22":
+            for buf in cfg.matched_growth_m:
+                if _over_budget():
+                    break
+                pool_at(buf)
+            for ratio in cfg.neg_per_pos:
+                if _over_budget():
+                    break
+                for drop in drops:
+                    kept_specs = specs_without(feature_specs, drop)
+                    for encoding in encodings:
+                        for model_name, (model_cls, params) in models.items():
+                            key = experiment_key(
+                                encoding, model_name, f"matched_r{ratio}", subset_name, drop
+                            )
+                            if not _want(key) or _over_budget():
+                                continue
+                            logger.info(
+                                "  matched r=%s / %s / %s / drop=%s / %d seeds",
+                                ratio,
+                                encoding,
+                                model_name,
+                                drop or "none",
+                                len(seeds),
+                            )
+                            runs = []
+                            for seed in seeds:
+                                draw = sample_lulc_matched_negatives(
+                                    pos_codes["lulc"].to_numpy(dtype=np.float64),
+                                    int(ratio),
+                                    seed,
+                                    region_pools,
+                                    base_buffer_m=cfg.region_buffer_m,
+                                    growth_steps_m=cfg.matched_growth_m,
+                                )
+                                run = run_seed_bundle(
+                                    encoding=encoding,
+                                    model_name=model_name,
+                                    model_cls=model_cls,
+                                    model_params=params,
+                                    pos_xy=pos_xy,
+                                    pos_codes=pos_codes,
+                                    neg_x=draw.x,
+                                    neg_y=draw.y,
+                                    neg_codes=draw.codes,
+                                    fr_table=fr_table,
+                                    feature_specs=kept_specs,
+                                    buffer_radius=cfg.buffer_radius,
+                                    alpha=cfg.alpha,
+                                    seed=seed,
+                                )
+                                run.growth = draw.growth
+                                runs.append(run)
+                            _add(
+                                summarize_experiment(
+                                    name=_experiment_name(
+                                        encoding, f"matched_r{ratio}", model_name, subset_name, drop
+                                    ),
+                                    encoding=encoding,
+                                    model=model_name,
+                                    negatives=f"matched_r{ratio}",
+                                    subset=subset_name,
+                                    ratio=float(ratio),
+                                    runs=runs,
+                                    n_boot=cfg.n_boot,
+                                    n_perm=cfg.n_perm,
+                                    notes="LULC-matched negatives (physical-susceptibility track)",
+                                    feature_drop=drop,
+                                )
+                            )
+                            _checkpoint(_meta())
+                if cfg.include_builtup_rule and not _over_budget():
+                    key = experiment_key("builtup_rule", "rule", f"matched_r{ratio}", subset_name, ())
+                    if _want(key):
+                        logger.info("  matched r=%s / builtup_rule / %d seeds", ratio, len(seeds))
+                        runs = []
+                        for seed in seeds:
+                            draw = sample_lulc_matched_negatives(
+                                pos_codes["lulc"].to_numpy(dtype=np.float64),
+                                int(ratio),
+                                seed,
+                                region_pools,
+                                base_buffer_m=cfg.region_buffer_m,
+                                growth_steps_m=cfg.matched_growth_m,
+                            )
+                            run = run_builtup_rule_seed(
+                                pos_xy,
+                                pos_codes,
+                                draw.x,
+                                draw.y,
+                                draw.codes,
+                                seed=seed,
+                                builtup_class=cfg.builtup_class,
+                                growth=draw.growth,
+                            )
+                            runs.append(run)
+                        _add(
+                            summarize_experiment(
+                                name=_experiment_name(
+                                    "builtup_rule", f"matched_r{ratio}", "rule", subset_name
+                                ),
+                                encoding="builtup_rule",
+                                model="rule",
+                                negatives=f"matched_r{ratio}",
+                                subset=subset_name,
+                                ratio=float(ratio),
+                                runs=runs,
+                                n_boot=cfg.n_boot,
+                                n_perm=cfg.n_perm,
+                                notes=(
+                                    "Shortcut on matched negatives; by construction AUC ≈ 0.5"
+                                ),
+                            )
+                        )
+                        _checkpoint(_meta())
+
+        if subset_name == "all_22" and cfg.include_neighbourhood and not skip_old_ml:
             pos_radii = np.minimum(
                 pos["location_accuracy_m"].to_numpy(dtype=np.float64),
                 float(cfg.neighbourhood_cap_m),
@@ -1210,13 +2151,21 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
                 logger.warning("Neighbourhood positives have NaN codes; dropping those factors' NaNs as skip")
             for ratio in cfg.neg_per_pos:
                 if int(ratio) != 5:
-                    # Headline neighbourhood variant uses the recommended ratio.
                     continue
                 n_neg = int(ratio) * n_pos
                 for encoding in encodings:
                     if encoding != "foldwise_fr":
                         continue
                     for model_name, (model_cls, params) in models.items():
+                        key = experiment_key(
+                            f"neighbourhood_{encoding}",
+                            model_name,
+                            f"region_r{ratio}",
+                            subset_name,
+                            (),
+                        )
+                        if not _want(key) or _over_budget():
+                            continue
                         runs = []
                         for seed in seeds:
                             nx, ny, _nc = sample_region_negatives_with_codes(
@@ -1242,7 +2191,7 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
                                     seed=seed,
                                 )
                             )
-                        results.append(
+                        _add(
                             summarize_experiment(
                                 name=f"neighbourhood|{encoding}|region_r{ratio}|{model_name}|{subset_name}",
                                 encoding=f"neighbourhood_{encoding}",
@@ -1261,17 +2210,7 @@ def run_experiments(cfg: CleanBenchmarkConfig) -> tuple[list[ExperimentResult], 
                         )
 
     elapsed = time.perf_counter() - t0
-    meta = {
-        "runtime_s": elapsed,
-        "alpha": cfg.alpha,
-        "buffer_radius": cfg.buffer_radius,
-        "region_buffer_m": cfg.region_buffer_m,
-        "min_sample_buffer_m": cfg.min_sample_buffer_m,
-        "seeds": cfg.seeds,
-        "n_estimators": cfg.n_estimators,
-        "pools": meta_pools,
-        "n_experiments": len(results),
-    }
+    meta = _meta({"runtime_s": elapsed})
     logger.info("Finished %d experiments in %.1f s", len(results), elapsed)
     return results, meta
 
@@ -1300,10 +2239,27 @@ def _fmt_ci(lo: float, hi: float) -> str:
 
 
 def _result_row(results: Iterable[ExperimentResult], **kwargs: Any) -> ExperimentResult | None:
+    if "feature_drop" not in kwargs:
+        kwargs = {**kwargs, "feature_drop": ()}
     for r in results:
         if all(getattr(r, k) == v for k, v in kwargs.items()):
             return r
     return None
+
+
+def _fmt_stratum(rec: dict[str, Any] | None) -> str:
+    if not rec:
+        return "—"
+    extra = ""
+    undef = int(rec.get("undefined_seeds") or 0)
+    if undef:
+        extra = f"; {undef} seed(s) undefined"
+    if rec.get("undefined") or rec.get("auc_mean") is None:
+        return f"undefined (n_pos={rec.get('n_pos', 0)}, n_neg={rec.get('n_neg', 0)}{extra})"
+    return (
+        f"{_fmt_pm(float(rec['auc_mean']), float(rec['auc_sd'] or 0.0))} "
+        f"(n_pos={rec['n_pos']}, n_neg={rec['n_neg']}{extra})"
+    )
 
 
 def build_report(
@@ -1325,6 +2281,18 @@ def build_report(
         model="lr",
         negatives="region_r5",
         subset="all_22",
+    )
+    matched_rf = _result_row(
+        results, encoding="foldwise_fr", model="rf", negatives="matched_r5", subset="all_22"
+    )
+    matched_lr = _result_row(
+        results, encoding="foldwise_fr", model="lr", negatives="matched_r5", subset="all_22"
+    )
+    matched_rf_r1 = _result_row(
+        results, encoding="foldwise_fr", model="rf", negatives="matched_r1", subset="all_22"
+    )
+    matched_lr_r1 = _result_row(
+        results, encoding="foldwise_fr", model="lr", negatives="matched_r1", subset="all_22"
     )
 
     lines: list[str] = [
@@ -1357,10 +2325,22 @@ def build_report(
         f"  mean over {meta.get('seeds', 30)} seeds.",
         "- Neighbourhood variant: modal class within `r = min(accuracy, 5 km)`. Negative radii",
         "  are a seeded shuffle of the positive radius multiset (no label leak from smoothing).",
+        "- Built-up rule: score = 1 if `lulc == 3` else 0 (no fitting). LULC codes: 1 Water,",
+        "  3 Build-up, 4 Barren, 5 Agriculture, 6 Forest.",
+        "- Feature drops: RF/LR on fold-wise FR and codes-only after removing `lulc`, and after",
+        "  removing `lulc` + `ndvi` (NDVI is a land-cover proxy).",
+        "- LULC-matched negatives: same hull+5 km region and ≥500 m rule; per-class quota",
+        "  `k × n_pos_c`. A short class may grow to 10 km then 20 km (that class only).",
+        "- Stratified AUC: within built-up points and within non-built-up points on the",
+        "  recommended unmatched row. A one-class stratum is undefined.",
         "",
         (
             f"Runtime: **{meta.get('runtime_s', float('nan')):.1f} s**"
             + (" (`--fast` smoke config: fewer trees and seeds)." if fast else ".")
+            + (
+                f" Config: {meta.get('seeds', 30)} seeds, "
+                f"n_estimators={meta.get('n_estimators')}, n_jobs={meta.get('n_jobs', -1)}."
+            )
         ),
         "",
         "## Headline table",
@@ -1427,39 +2407,197 @@ def build_report(
 
     lines += [
         "",
-        "## Recommended clean benchmark (for VLM comparisons)",
+        "## Reported-event track (unmatched region negatives)",
+        "",
+        "**Headline for VLM comparison is the physical-susceptibility track below** (LULC-matched",
+        "negatives). The unmatched rows stay as the **reported-event** control: NASA GLC positives",
+        "are news-reported, so they sit in towns. GSI Bhukosh is not available.",
         "",
     ]
     if rec is not None and rec_lr is not None:
         lines += [
-            "Use **fold-wise FR**, **region-restricted negatives**, **ratio 5**, **all 22 points**,",
-            f"**mean over {rec.n_seeds} seeds**: RF {_fmt_pm(rec.auc_mean, rec.auc_sd)}",
+            "Unmatched reference (fold-wise FR, region ratio 5, all 22,",
+            f"mean over {rec.n_seeds} seeds): RF {_fmt_pm(rec.auc_mean, rec.auc_sd)}",
             f"(2.5/97.5 {_fmt_ci(rec.auc_p025, rec.auc_p975)}; median-seed bootstrap {_fmt_ci(rec.boot_lo, rec.boot_hi)},",
             f"permutation p={_fmt(rec.perm_p)}), LR {_fmt_pm(rec_lr.auc_mean, rec_lr.auc_sd)}.",
-            "This removes the train-set FR leak, keeps negatives inside a 5 km hull buffer of the",
-            "inventory, and averages the single-draw lottery. The locked RF **0.8337** / LR **0.7707**",
-            "remain the historical Phase 0 figures; they are not overwritten here.",
+            "This removes the train-set FR leak and averages the single-draw lottery. The locked",
+            "RF **0.8337** / LR **0.7707** remain the historical Phase 0 figures.",
             "",
         ]
         if fast:
             lines += [
-                "This file is from `--fast` (3 seeds, 20 trees). The full config (30 seeds, 200 trees)",
-                "was not run here: the smoke run already took ~6.5 min, and 10× seeds plus 10× trees",
-                "would exceed the ~60 min budget. Re-run without `--fast` when you want the locked-style seed spread.",
+                "This file is from `--fast` (3 seeds, 20 trees). Re-run without `--fast` for the",
+                "10-seed / 100-tree medium numbers used as the committed comparison.",
                 "",
             ]
     else:
         lines += [
-            "The recommended row (fold-wise FR × region ratio 5 × all 22) was not produced in this run.",
+            "The unmatched reference row (fold-wise FR × region ratio 5 × all 22) was not produced.",
             "",
         ]
 
     lines += [
         "The ≤1 km subset (6 points) is a **sensitivity check only** — an AUC on n=6 is not a",
-        "stable ranking statistic. The neighbourhood / modal-class row is an ablation, not the headline:",
-        "it tests whether 30 m point samples are brittle given kilometre-scale GLC coordinates, with",
-        "negative radii matched to the positive radius distribution so smoothing is not a label leak.",
+        "stable ranking statistic. The neighbourhood / modal-class row is an ablation, not the headline.",
         "",
+        "## Reporting-bias checks",
+        "",
+        "15/22 GLC positives have LULC class 3 (Build-up; 1.6% of the study area). 0/22 legacy",
+        "negatives are built-up; about 2.6% of hull+5 km negatives are. A one-feature rule",
+        "`lulc == 3` therefore ranks the unmatched designs about as well as (or better than) RF.",
+        "",
+        "| Check | Negatives | AUC | Bootstrap CI (median seed) | Notes |",
+        "|---|---|---|---|---|",
+    ]
+
+    def _rule_row(negatives: str, label: str) -> None:
+        row = _result_row(
+            results, encoding="builtup_rule", model="rule", negatives=negatives, subset="all_22"
+        )
+        if row is None:
+            return
+        lines.append(
+            f"| builtup_rule | {label} | {_fmt_pm(row.auc_mean, row.auc_sd)} | "
+            f"{_fmt_ci(row.boot_lo, row.boot_hi)} | {row.notes} |"
+        )
+
+    _rule_row("legacy_draw", "legacy draw")
+    _rule_row("region_r1", "region ratio 1")
+    _rule_row("region_r5", "region ratio 5")
+    _rule_row("matched_r1", "matched ratio 1")
+    _rule_row("matched_r5", "matched ratio 5")
+
+    lines += [
+        "",
+        "| Encoding | Drop | Negatives | RF AUC | LR AUC |",
+        "|---|---|---|---|---|",
+    ]
+    drop_display = [
+        ("foldwise_fr", "region_r5", ("lulc",), "fold-wise FR", "no LULC"),
+        ("codes", "region_r5", ("lulc",), "codes-only", "no LULC"),
+        ("foldwise_fr", "region_r5", ("lulc", "ndvi"), "fold-wise FR", "no LULC+NDVI"),
+        ("codes", "region_r5", ("lulc", "ndvi"), "codes-only", "no LULC+NDVI"),
+        ("foldwise_fr", "region_r1", ("lulc",), "fold-wise FR", "no LULC"),
+        ("codes", "region_r1", ("lulc",), "codes-only", "no LULC"),
+        ("foldwise_fr", "region_r1", ("lulc", "ndvi"), "fold-wise FR", "no LULC+NDVI"),
+        ("codes", "region_r1", ("lulc", "ndvi"), "codes-only", "no LULC+NDVI"),
+    ]
+    for encoding, negatives, drop, enc_label, drop_label in drop_display:
+        rf = _result_row(
+            results, encoding=encoding, model="rf", negatives=negatives, subset="all_22", feature_drop=drop
+        )
+        lr = _result_row(
+            results, encoding=encoding, model="lr", negatives=negatives, subset="all_22", feature_drop=drop
+        )
+        if rf is None and lr is None:
+            continue
+        lines.append(
+            f"| {enc_label} | {drop_label} | {negatives} | "
+            f"{_fmt_pm(rf.auc_mean, rf.auc_sd) if rf else '—'} | "
+            f"{_fmt_pm(lr.auc_mean, lr.auc_sd) if lr else '—'} |"
+        )
+
+    lines += ["", "### Stratified AUC (recommended unmatched row)", ""]
+    if rec is not None and rec.stratified and rec.stratified.get("strata"):
+        strata = rec.stratified["strata"]
+        lines += [
+            "Fold-wise FR × RF × region ratio 5 × all 22, split by whether the **test point**",
+            f"is built-up (median seed {rec.stratified.get('median_seed', rec.median_seed)}):",
+            "",
+            f"- Built-up: {_fmt_stratum(strata.get('builtup'))}",
+            f"- Non-built-up: {_fmt_stratum(strata.get('non_builtup'))}",
+            "",
+        ]
+        if rec_lr is not None and rec_lr.stratified and rec_lr.stratified.get("strata"):
+            lr_s = rec_lr.stratified["strata"]
+            lines += [
+                "Same design, LR:",
+                "",
+                f"- Built-up: {_fmt_stratum(lr_s.get('builtup'))}",
+                f"- Non-built-up: {_fmt_stratum(lr_s.get('non_builtup'))}",
+                "",
+            ]
+    else:
+        lines += [
+            "Stratified AUCs were not computed (the recommended row has no per-point scores).",
+            "",
+        ]
+
+    lines += [
+        "## Physical-susceptibility track (matched negatives)",
+        "",
+        "**Headline recommendation for VLM comparison:** LULC-matched negatives, **ratio 1**",
+        "(22 pos + 22 neg) for the VLM-sized set in `data/benchmark_points/`, plus **ratio 5**",
+        "for ML stability. Keep the unmatched rows above as the reported-event track.",
+        "",
+        "| Encoding | Drop | Ratio | RF AUC | LR AUC | Notes |",
+        "|---|---|---|---|---|---|",
+    ]
+    matched_display = [
+        ("foldwise_fr", "matched_r1", (), "fold-wise FR", "none"),
+        ("codes", "matched_r1", (), "codes-only", "none"),
+        ("foldwise_fr", "matched_r1", ("lulc",), "fold-wise FR", "no LULC"),
+        ("codes", "matched_r1", ("lulc",), "codes-only", "no LULC"),
+        ("foldwise_fr", "matched_r1", ("lulc", "ndvi"), "fold-wise FR", "no LULC+NDVI"),
+        ("codes", "matched_r1", ("lulc", "ndvi"), "codes-only", "no LULC+NDVI"),
+        ("foldwise_fr", "matched_r5", (), "fold-wise FR", "none"),
+        ("codes", "matched_r5", (), "codes-only", "none"),
+        ("foldwise_fr", "matched_r5", ("lulc",), "fold-wise FR", "no LULC"),
+        ("codes", "matched_r5", ("lulc",), "codes-only", "no LULC"),
+        ("foldwise_fr", "matched_r5", ("lulc", "ndvi"), "fold-wise FR", "no LULC+NDVI"),
+        ("codes", "matched_r5", ("lulc", "ndvi"), "codes-only", "no LULC+NDVI"),
+    ]
+    for encoding, negatives, drop, enc_label, drop_label in matched_display:
+        rf = _result_row(
+            results, encoding=encoding, model="rf", negatives=negatives, subset="all_22", feature_drop=drop
+        )
+        lr = _result_row(
+            results, encoding=encoding, model="lr", negatives=negatives, subset="all_22", feature_drop=drop
+        )
+        if rf is None and lr is None:
+            continue
+        use = rf or lr
+        ratio = negatives.split("_r")[-1]
+        mark = "**" if encoding == "foldwise_fr" and negatives == "matched_r5" and not drop else ""
+        lines.append(
+            f"| {enc_label} | {drop_label} | {ratio} | "
+            f"{mark}{_fmt_pm(rf.auc_mean, rf.auc_sd) if rf else '—'}{mark} | "
+            f"{_fmt_pm(lr.auc_mean, lr.auc_sd) if lr else '—'} | "
+            f"{use.notes if use else ''} |"
+        )
+
+    lines += ["", "The built-up rule on matched negatives should sit near 0.5 (same LULC mix in both classes)."]
+    built_m5 = _result_row(
+        results, encoding="builtup_rule", model="rule", negatives="matched_r5", subset="all_22"
+    )
+    built_m1 = _result_row(
+        results, encoding="builtup_rule", model="rule", negatives="matched_r1", subset="all_22"
+    )
+    if built_m1 is not None:
+        lines.append(f"Observed builtup_rule matched ratio 1: {_fmt_pm(built_m1.auc_mean, built_m1.auc_sd)}.")
+    if built_m5 is not None:
+        lines.append(f"Observed builtup_rule matched ratio 5: {_fmt_pm(built_m5.auc_mean, built_m5.auc_sd)}.")
+    lines.append("")
+
+    if matched_rf is not None and matched_lr is not None:
+        lines += [
+            f"Matched ratio 5, fold-wise FR (ML-stable): RF {_fmt_pm(matched_rf.auc_mean, matched_rf.auc_sd)},",
+            f"LR {_fmt_pm(matched_lr.auc_mean, matched_lr.auc_sd)}.",
+        ]
+    if matched_rf_r1 is not None and matched_lr_r1 is not None:
+        lines += [
+            f"Matched ratio 1, fold-wise FR (VLM-sized): RF {_fmt_pm(matched_rf_r1.auc_mean, matched_rf_r1.auc_sd)},",
+            f"LR {_fmt_pm(matched_lr_r1.auc_mean, matched_lr_r1.auc_sd)}.",
+        ]
+    lines.append("")
+
+    if meta.get("timed_out"):
+        lines += [
+            "This run hit the time budget and stopped early. Rows above that are missing were not computed.",
+            "",
+        ]
+
+    lines += [
         "## Repro",
         "",
         "```text",
@@ -1467,38 +2605,50 @@ def build_report(
         "python -m lsi_vlm.clean_benchmark --config configs/clean_benchmark.yaml --fast",
         "```",
         "",
-        f"Laplace alpha = {meta.get('alpha', 0)}; RF n_estimators override = {meta.get('n_estimators')}.",
+        (
+            f"Laplace alpha = {meta.get('alpha', 0)}; RF n_estimators override = {meta.get('n_estimators')}; "
+            f"n_jobs = {meta.get('n_jobs', -1)}; seeds = {meta.get('seeds')}."
+        ),
         "",
     ]
 
+    def _model_block(row: ExperimentResult | None) -> dict[str, Any] | None:
+        if row is None:
+            return None
+        return {
+            "auc_mean": row.auc_mean,
+            "auc_sd": row.auc_sd,
+            "auc_p025": row.auc_p025,
+            "auc_p975": row.auc_p975,
+            "boot_lo": row.boot_lo,
+            "boot_hi": row.boot_hi,
+            "perm_p": row.perm_p,
+            "median_seed": row.median_seed,
+            "median_auc": row.median_auc,
+            "n_seeds": row.n_seeds,
+            "stratified": row.stratified,
+        }
+
     payload = {
         "locked": {"rf": LOCKED_RF_AUC, "lr": LOCKED_LR_AUC},
+        "headline_track": "physical_susceptibility_matched",
         "recommended": {
             "encoding": "foldwise_fr",
             "negatives": "region_r5",
             "subset": "all_22",
-            "rf": None
-            if rec is None
-            else {
-                "auc_mean": rec.auc_mean,
-                "auc_sd": rec.auc_sd,
-                "auc_p025": rec.auc_p025,
-                "auc_p975": rec.auc_p975,
-                "boot_lo": rec.boot_lo,
-                "boot_hi": rec.boot_hi,
-                "perm_p": rec.perm_p,
-                "median_seed": rec.median_seed,
-                "median_auc": rec.median_auc,
-                "n_seeds": rec.n_seeds,
-            },
-            "lr": None
-            if rec_lr is None
-            else {
-                "auc_mean": rec_lr.auc_mean,
-                "auc_sd": rec_lr.auc_sd,
-                "auc_p025": rec_lr.auc_p025,
-                "auc_p975": rec_lr.auc_p975,
-            },
+            "track": "reported_event",
+            "rf": _model_block(rec),
+            "lr": _model_block(rec_lr),
+        },
+        "physical_track": {
+            "encoding": "foldwise_fr",
+            "negatives": "matched_r5",
+            "vlm_set": "matched_r1",
+            "subset": "all_22",
+            "rf": _model_block(matched_rf),
+            "lr": _model_block(matched_lr),
+            "rf_ratio1": _model_block(matched_rf_r1),
+            "lr_ratio1": _model_block(matched_lr_r1),
         },
         "meta": meta,
         "fast": fast,
@@ -1510,6 +2660,7 @@ def build_report(
                 "negatives": r.negatives,
                 "subset": r.subset,
                 "ratio": r.ratio,
+                "feature_drop": list(r.feature_drop),
                 "n_pos": r.n_pos,
                 "n_seeds": r.n_seeds,
                 "auc_mean": r.auc_mean,
@@ -1524,6 +2675,8 @@ def build_report(
                 "perm_p": r.perm_p,
                 "mean_neg_north_extent_m": r.mean_neg_north_extent_m,
                 "notes": r.notes,
+                "stratified": r.stratified,
+                "matched_growth": r.matched_growth,
                 "seed_aucs": [s.auc for s in r.seed_runs],
                 "seed_north_extent_m": [s.neg_north_extent_m for s in r.seed_runs],
             }
@@ -1590,10 +2743,48 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Do not append the pointer section to outputs_vlm/baseline.md",
     )
+    p.add_argument("--seeds", type=int, default=None, help="Override seed count.")
+    p.add_argument("--n-estimators", type=int, default=None, dest="n_estimators")
+    p.add_argument("--n-jobs", type=int, default=None, dest="n_jobs")
+    p.add_argument("--output-dir", default=None, dest="output_dir")
+    p.add_argument(
+        "--reuse-json",
+        default=None,
+        help="Skip experiments already present in this clean_benchmark.json",
+    )
+    p.add_argument(
+        "--new-rows-only",
+        action="store_true",
+        help="Skip neighbourhood / accuracy-subset / already-reused unmatched ML rows.",
+    )
+    p.add_argument(
+        "--time-budget-min",
+        type=float,
+        default=None,
+        help="Stop starting new experiments after this many minutes.",
+    )
+    p.add_argument(
+        "--skip-export",
+        action="store_true",
+        help="Do not write data/benchmark_points CSVs.",
+    )
     return p.parse_args(argv)
 
 
+def _configure_stdio() -> None:
+    """Avoid UnicodeEncodeError on Windows consoles when printing the report."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            continue
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _configure_stdio()
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)-8s | %(name)s - %(message)s",
@@ -1601,14 +2792,35 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parse_args(argv)
     cfg = load_clean_config(Path(args.config), fast=args.fast)
+    if args.seeds is not None:
+        cfg.seeds = int(args.seeds)
+    if args.n_estimators is not None:
+        cfg.n_estimators = int(args.n_estimators)
+    if args.n_jobs is not None:
+        cfg.n_jobs = int(args.n_jobs)
+    if args.output_dir:
+        p = Path(args.output_dir)
+        cfg.output_dir = p if p.is_absolute() else (_repo_root() / p).resolve()
+    if args.reuse_json:
+        rp = Path(args.reuse_json)
+        cfg.reuse_json = rp if rp.is_absolute() else (_repo_root() / rp).resolve()
+    if args.new_rows_only:
+        cfg.new_rows_only = True
+        cfg.include_neighbourhood = False
+        cfg.include_accuracy_subsets = False
+    if args.time_budget_min is not None:
+        cfg.time_budget_s = float(args.time_budget_min) * 60.0
+    if args.skip_export:
+        cfg.export_vlm_points = False
     logger.info(
-        "Clean benchmark cfg: seeds=%d n_estimators=%s fast=%s out=%s",
+        "Clean benchmark cfg: seeds=%d n_estimators=%s n_jobs=%s fast=%s out=%s",
         cfg.seeds,
         cfg.n_estimators,
+        cfg.n_jobs,
         args.fast,
         cfg.output_dir,
     )
-    results, meta = run_experiments(cfg)
+    results, meta = run_experiments(cfg, fast=args.fast)
     md, payload = build_report(results, meta, fast=args.fast)
     md_path, json_path = write_report(md, payload, cfg.output_dir)
     if not args.skip_baseline_md:

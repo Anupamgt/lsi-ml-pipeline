@@ -15,20 +15,27 @@ from lsi_pipeline.feature_registry import FEATURE_SPECS, FeatureSpec, FR_RESULTS
 from lsi_vlm.clean_benchmark import (
     assign_neighbour_radii,
     buffered_hull,
+    builtup_rule_auc,
+    builtup_rule_scores,
     compute_fold_fr,
+    feature_frame,
     filter_region_candidates,
     foldwise_fr_loocv,
     fr_maps_from_table,
     load_fr_table,
     load_positives,
     load_split_fids,
+    lulc_quotas,
     map_codes_to_fr,
     modal_class_at,
     northward_extent_m,
     parse_location_accuracy_m,
     sample_class_codes,
+    sample_lulc_matched_negatives,
     sample_negatives,
     sample_raster_vectorized,
+    specs_without,
+    stratified_auc,
 )
 from lsi_vlm.stats import bootstrap_auc_ci, permutation_auc_pvalue
 
@@ -346,3 +353,115 @@ def test_vectorized_sampler_matches_legacy_on_synthetic(tmp_path: Path):
     )._extract_helpers()
     legacy = sample_raster(path, xs, ys)
     np.testing.assert_allclose(fast, legacy)
+
+
+# ─── W1: reporting-bias helpers ──────────────────────────────────────────────
+
+
+def test_lulc_quotas_exact_per_class():
+    pos = np.array([3, 3, 3, 6, 6, 5])
+    assert lulc_quotas(pos, 1) == {3: 3, 5: 1, 6: 2}
+    assert lulc_quotas(pos, 5) == {3: 15, 5: 5, 6: 10}
+
+
+def _toy_pool(lulc_by_xy: dict[tuple[float, float], int], extra_cols: dict[str, int] | None = None) -> tuple[np.ndarray, np.ndarray, pd.DataFrame]:
+    xy = np.array(list(lulc_by_xy.keys()), dtype=np.float64)
+    codes = {"lulc": [lulc_by_xy[(float(x), float(y))] for x, y in xy]}
+    extras = extra_cols or {"slope": 1, "ndvi": 2}
+    for col, val in extras.items():
+        codes[col] = [val] * len(xy)
+    return xy[:, 0], xy[:, 1], pd.DataFrame(codes)
+
+
+def test_matched_negatives_quota_seed_and_growth():
+    # Base region: only 1 built-up candidate, 4 forest. Need 2 built-up at ratio 1 with 2 pos.
+    base_pts = {
+        (0.0, 0.0): 3,
+        (10.0, 0.0): 6,
+        (20.0, 0.0): 6,
+        (30.0, 0.0): 6,
+        (40.0, 0.0): 6,
+    }
+    grown_pts = {
+        **base_pts,
+        (100.0, 0.0): 3,
+        (110.0, 0.0): 3,
+        (120.0, 0.0): 3,
+    }
+    pools = {
+        5000.0: _toy_pool(base_pts),
+        10000.0: _toy_pool(grown_pts),
+    }
+    pos_lulc = np.array([3, 3, 6, 6])  # quota at ratio 1: {3: 2, 6: 2}
+    a = sample_lulc_matched_negatives(pos_lulc, 1, seed=0, region_pools=pools)
+    b = sample_lulc_matched_negatives(pos_lulc, 1, seed=0, region_pools=pools)
+    c = sample_lulc_matched_negatives(pos_lulc, 1, seed=1, region_pools=pools)
+    counts = np.unique(np.rint(a.codes["lulc"]).astype(int), return_counts=True)
+    assert dict(zip(counts[0].tolist(), counts[1].tolist())) == {3: 2, 6: 2}
+    np.testing.assert_array_equal(a.x, b.x)
+    np.testing.assert_array_equal(a.y, b.y)
+    assert not (np.array_equal(a.x, c.x) and np.array_equal(a.y, c.y))
+    assert a.growth[3] == 10000.0
+    assert a.growth[6] == 5000.0
+    assert "class 3" in a.notes
+
+
+def test_builtup_rule_auc_toy():
+    # 15/22 pos built-up, 0/22 neg → high AUC (same pattern as GLC vs legacy).
+    pos = np.array([3] * 15 + [6] * 7)
+    neg = np.array([6] * 22)
+    y = np.concatenate([np.ones(22, dtype=int), np.zeros(22, dtype=int)])
+    auc = builtup_rule_auc(np.concatenate([pos, neg]), y)
+    assert auc == pytest.approx(0.8409, abs=0.01)
+    scores = builtup_rule_scores(np.concatenate([pos, neg]))
+    assert set(np.unique(scores).tolist()) <= {0.0, 1.0}
+
+    # Matched: same 15/22 built-up in both classes → AUC 0.5.
+    matched_neg = np.array([3] * 15 + [6] * 7)
+    auc_m = builtup_rule_auc(np.concatenate([pos, matched_neg]), y)
+    assert auc_m == pytest.approx(0.5)
+
+
+def test_feature_drop_removes_columns_from_x():
+    specs = (
+        FeatureSpec("slope_fr", "slope", "unused.tif"),
+        FeatureSpec("lulc_fr", "lulc", "unused.tif"),
+        FeatureSpec("ndvi_fr", "ndvi", "unused.tif"),
+    )
+    codes = pd.DataFrame({"slope": [1, 2], "lulc": [3, 6], "ndvi": [4, 5]})
+    no_lulc = specs_without(specs, ["lulc"])
+    x = feature_frame(codes, no_lulc)
+    assert list(x.columns) == ["slope", "ndvi"]
+    assert "lulc" not in x.columns
+    no_both = specs_without(specs, ["lulc", "ndvi"])
+    x2 = feature_frame(codes, no_both)
+    assert list(x2.columns) == ["slope"]
+    with pytest.raises(KeyError):
+        specs_without(specs, ["not_a_factor"])
+
+
+def test_stratified_auc_single_class_undefined():
+    y = np.array([1, 1, 0, 0, 1, 0])
+    p = np.array([0.9, 0.8, 0.2, 0.1, 0.7, 0.3])
+    lulc = np.array([3, 3, 3, 6, 6, 6])
+    rec = stratified_auc(y, p, lulc)
+    assert rec["builtup"]["undefined"] is False
+    assert rec["non_builtup"]["undefined"] is False
+    assert rec["builtup"]["n_pos"] == 2
+    assert rec["builtup"]["n_neg"] == 1
+    assert rec["non_builtup"]["n_pos"] == 1
+    assert rec["non_builtup"]["n_neg"] == 2
+    assert rec["builtup"]["auc"] == pytest.approx(1.0)
+
+    # All built-up points are positives → stratum undefined.
+    y2 = np.array([1, 1, 0, 0])
+    p2 = np.array([0.9, 0.8, 0.2, 0.1])
+    lulc2 = np.array([3, 3, 6, 6])
+    rec2 = stratified_auc(y2, p2, lulc2)
+    assert rec2["builtup"]["undefined"] is True
+    assert rec2["builtup"]["auc"] is None
+    assert rec2["builtup"]["n_pos"] == 2
+    assert rec2["builtup"]["n_neg"] == 0
+    assert rec2["non_builtup"]["undefined"] is True
+    assert rec2["non_builtup"]["n_pos"] == 0
+    assert rec2["non_builtup"]["n_neg"] == 2
