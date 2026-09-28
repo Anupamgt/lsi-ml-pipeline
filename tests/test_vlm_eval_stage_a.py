@@ -344,3 +344,28 @@ def test_summarize_and_write_results_md(tmp_path: Path):
     body = out.read_text(encoding="utf-8")
     assert "**0.8337**" in body
     assert "**0.7707**" in body
+
+
+def test_satellite_balance_flags_class_imbalance():
+    from lsi_vlm.eval_stage_a import satellite_balance
+
+    preds = [
+        PointPrediction(i, 1, 50.0, "moderate", 2.0, "{}", satellite_ok=True) for i in range(10)
+    ] + [
+        PointPrediction(10 + i, 0, 50.0, "moderate", 2.0, "{}", satellite_ok=i < 6)
+        for i in range(10)
+    ]
+    out = satellite_balance(preds)
+    assert out["satellite_rate_pos"] == 1.0
+    assert out["satellite_rate_neg"] == pytest.approx(0.6)
+    assert out["satellite_imbalanced"] is True
+
+
+def test_satellite_balance_ok_when_rates_match():
+    from lsi_vlm.eval_stage_a import satellite_balance
+
+    preds = [
+        PointPrediction(i, i % 2, 50.0, "moderate", 2.0, "{}", satellite_ok=i not in (0, 1))
+        for i in range(20)
+    ]
+    assert satellite_balance(preds)["satellite_imbalanced"] is False

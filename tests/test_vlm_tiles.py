@@ -161,3 +161,28 @@ def test_build_study_area_grid_api():
     )
     assert len(windows) >= 1
     assert all(w.size_px == cfg.grid.get("tile_size_px", cfg.window_size_px) for w in windows)
+
+
+def test_stac_search_retries_then_gives_up(monkeypatch):
+    import pystac_client
+
+    from lsi_vlm import tiles as tiles_mod
+
+    calls = {"n": 0}
+
+    class _Throttled:
+        @staticmethod
+        def open(*args, **kwargs):
+            calls["n"] += 1
+            raise RuntimeError("You have exceeded a rate limit.")
+
+    monkeypatch.setattr(pystac_client, "Client", _Throttled)
+    monkeypatch.setattr(tiles_mod.time, "sleep", lambda s: None)
+    monkeypatch.setattr(tiles_mod, "STAC_MAX_ATTEMPTS", 3)
+    window = tiles_mod.TileWindow(
+        center_x=490000.0, center_y=2620000.0, size_px=8, resolution_m=30.0, crs="EPSG:32646"
+    )
+    arr, note = tiles_mod.fetch_sentinel2_rgb(window)
+    assert arr is None
+    assert calls["n"] == 3
+    assert "after 3 attempts" in note

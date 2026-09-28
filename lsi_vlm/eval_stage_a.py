@@ -775,6 +775,40 @@ def _stability_note(results: Sequence[AblationRunResult]) -> str:
     )
 
 
+def satellite_balance(
+    predictions: Sequence[PointPrediction],
+    max_rate_gap: float = 0.10,
+) -> dict[str, Any]:
+    """Satellite availability per class.
+
+    When RGB is missing for some tiles, the prompt says so, so availability
+    that differs between landslides and negatives leaks the label. The AUC is
+    flagged invalid when the per-class rates differ by more than
+    ``max_rate_gap``.
+    """
+    pos = [p for p in predictions if p.target == 1]
+    neg = [p for p in predictions if p.target == 0]
+    rate_pos = sum(1 for p in pos if p.satellite_ok) / len(pos) if pos else None
+    rate_neg = sum(1 for p in neg if p.satellite_ok) / len(neg) if neg else None
+    imbalanced = (
+        rate_pos is not None
+        and rate_neg is not None
+        and abs(rate_pos - rate_neg) > max_rate_gap
+    )
+    if imbalanced:
+        logger.error(
+            "Satellite availability differs by class (pos %.2f vs neg %.2f); "
+            "AUC is confounded by the missing-image note",
+            rate_pos,
+            rate_neg,
+        )
+    return {
+        "satellite_rate_pos": rate_pos,
+        "satellite_rate_neg": rate_neg,
+        "satellite_imbalanced": bool(imbalanced),
+    }
+
+
 def summarize_ablations(
     results: Sequence[AblationRunResult],
 ) -> dict[str, dict[str, Any]]:
@@ -799,6 +833,7 @@ def summarize_ablations(
             "auc_score_p": next((r.auc_score_p for r in runs if r.auc_score_p is not None), None),
             "n_satellite_ok": sum(1 for p in runs[0].predictions if p.satellite_ok),
             "n_points_first": runs[0].n_points,
+            **satellite_balance(runs[0].predictions),
         }
     return summary
 
@@ -893,6 +928,11 @@ def write_results_md(
         n_pts = s.get("n_points_first")
         if n_sat is not None and n_pts:
             note_bits.append(f"satellite_present={n_sat}/{n_pts}")
+        if s.get("satellite_imbalanced"):
+            note_bits.append(
+                "**INVALID: satellite availability differs by class "
+                f"(pos {s['satellite_rate_pos']:.0%} vs neg {s['satellite_rate_neg']:.0%})**"
+            )
         notes = "; ".join(note_bits) if note_bits else ""
         lines.append(f"| VLM | `{name}` | {score_s} | {p_s} | {class_s} | {notes} |")
 

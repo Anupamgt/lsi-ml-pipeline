@@ -106,7 +106,16 @@ def write_kaggle_config(name: str, points_csv: str | None) -> Path:
     if points_csv is not None:
         if not (REPO / points_csv).exists():
             raise FileNotFoundError(f"Point set {name}: missing {points_csv}")
-        cfg["tiles"]["training_csv"] = points_csv
+        # Shuffle (fixed seed) so any late-run STAC throttling cannot line up
+        # with the label order (benchmark CSVs list positives first).
+        import pandas as pd
+
+        shuffled = f"{run_dir}/points_shuffled.csv"
+        (REPO / run_dir).mkdir(parents=True, exist_ok=True)
+        pd.read_csv(REPO / points_csv).sample(frac=1.0, random_state=0).to_csv(
+            REPO / shuffled, index=False
+        )
+        cfg["tiles"]["training_csv"] = shuffled
     cfg["tiles"]["output_dir"] = f"{run_dir}/tiles"
     cfg["eval"]["output_results"] = f"{run_dir}/stage_a_results.md"
     cfg["eval"]["output_examples"] = f"{run_dir}/stage_a_examples.md"
@@ -162,7 +171,8 @@ def collect_outputs() -> None:
     for run_dir in sorted(p for p in runs.iterdir() if p.is_dir()):
         dst = OUT / "runs" / run_dir.name
         dst.mkdir(parents=True, exist_ok=True)
-        for name in ("stage_a_results.md", "stage_a_results.json", "stage_a_examples.md"):
+        for name in ("stage_a_results.md", "stage_a_results.json",
+                     "stage_a_examples.md", "points_shuffled.csv"):
             if (run_dir / name).exists():
                 shutil.copy2(run_dir / name, dst / name)
         if (run_dir / "tiles").exists():

@@ -51,6 +51,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import time
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -69,6 +70,10 @@ logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = REPO_ROOT / "configs" / "vlm_stage_a.yaml"
+
+# STAC search retries (Planetary Computer throttles anonymous clients).
+STAC_MAX_ATTEMPTS = 6
+STAC_BACKOFF_S = 5.0  # 5, 10, 20, 40, 80 s between attempts
 
 # Documented colour legend (RGB 0–255).
 LSI_ZONE_COLOURS: dict[int, tuple[int, int, int]] = {
@@ -424,17 +429,31 @@ def fetch_sentinel2_rgb(
     # Fetch a modest surplus; we keep the clearest dry-season scenes only.
     search_limit = max(max_items * 6, 24)
 
-    try:
-        catalog = Client.open(stac_url, modifier=pc.sign_inplace)
-        search = catalog.search(
-            collections=[collection],
-            bbox=bbox_wgs84,
-            datetime=f"{dt_start}/{dt_end}",
-            max_items=search_limit,
-        )
-        items = list(search.items())
-    except Exception as exc:
-        return None, f"STAC search failed: {exc}"
+    # Planetary Computer rate-limits anonymous STAC searches, and a throttled
+    # search can surface as "does not resolve to a STAC object". Missing RGB
+    # must not correlate with the label, so retry with backoff before giving up.
+    items: list[Any] = []
+    last_exc: Exception | None = None
+    for attempt in range(STAC_MAX_ATTEMPTS):
+        try:
+            catalog = Client.open(stac_url, modifier=pc.sign_inplace)
+            search = catalog.search(
+                collections=[collection],
+                bbox=bbox_wgs84,
+                datetime=f"{dt_start}/{dt_end}",
+                max_items=search_limit,
+            )
+            items = list(search.items())
+            last_exc = None
+            break
+        except Exception as exc:
+            last_exc = exc
+            if attempt + 1 < STAC_MAX_ATTEMPTS:
+                delay = STAC_BACKOFF_S * (2**attempt)
+                logger.info("STAC search failed (%s); retrying in %.0fs", exc, delay)
+                time.sleep(delay)
+    if last_exc is not None:
+        return None, f"STAC search failed after {STAC_MAX_ATTEMPTS} attempts: {last_exc}"
 
     # Rank by cloud cover; keep dry-season months only.
     ranked: list[tuple[float, Any]] = []
