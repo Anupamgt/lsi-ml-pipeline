@@ -30,6 +30,14 @@ SERVER_READY_TIMEOUT_S = 40 * 60
 # "probability" (evidence-first calibrated p). ABLATIONS: None = all in config.
 RESPONSE_FORMAT = "probability"
 ABLATIONS: list[str] | None = ["no_lsi_numbers", "no_lsi_image_only"]
+# Named point sets -> CSV (x, y, target) relative to the repo; None = config default
+# (data/landslide_training_data.csv). Each set gets its own results/tiles dir
+# under outputs_vlm/runs/<name>/.
+POINT_SETS: dict[str, str | None] = {
+    "matched_seed0": "data/benchmark_points/matched_ratio1_seed0.csv",
+    "matched_seed1": "data/benchmark_points/matched_ratio1_seed1.csv",
+    "matched_seed2": "data/benchmark_points/matched_ratio1_seed2.csv",
+}
 
 WORK = Path("/kaggle/working")
 REPO = WORK / "repo"
@@ -77,7 +85,7 @@ def install_deps() -> None:
     ])
 
 
-def write_kaggle_config() -> Path:
+def write_kaggle_config(name: str, points_csv: str | None) -> Path:
     import yaml
 
     src = REPO / "configs" / "vlm_stage_a.yaml"
@@ -94,9 +102,17 @@ def write_kaggle_config() -> Path:
         cfg["eval"]["ablations"] = [
             a for a in cfg["eval"]["ablations"] if a["name"] in ABLATIONS
         ]
-    log(f"response_format={RESPONSE_FORMAT} ablations="
-        f"{[a['name'] for a in cfg['eval']['ablations']]}")
-    dst = REPO / "configs" / "vlm_stage_a_kaggle.yaml"
+    run_dir = f"outputs_vlm/runs/{name}"
+    if points_csv is not None:
+        if not (REPO / points_csv).exists():
+            raise FileNotFoundError(f"Point set {name}: missing {points_csv}")
+        cfg["tiles"]["training_csv"] = points_csv
+    cfg["tiles"]["output_dir"] = f"{run_dir}/tiles"
+    cfg["eval"]["output_results"] = f"{run_dir}/stage_a_results.md"
+    cfg["eval"]["output_examples"] = f"{run_dir}/stage_a_examples.md"
+    log(f"[{name}] points={cfg['tiles']['training_csv']} response_format="
+        f"{RESPONSE_FORMAT} ablations={[a['name'] for a in cfg['eval']['ablations']]}")
+    dst = REPO / "configs" / f"vlm_stage_a_kaggle_{name}.yaml"
     dst.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     return dst
 
@@ -138,13 +154,19 @@ def wait_ready(proc: subprocess.Popen) -> None:
 
 def collect_outputs() -> None:
     src = REPO / "outputs_vlm"
-    for name in ("stage_a_results.md", "stage_a_results.json", "stage_a_examples.md"):
-        if (src / name).exists():
-            shutil.copy2(src / name, OUT / name)
     if (src / "cache").exists():
         shutil.copytree(src / "cache", OUT / "cache", dirs_exist_ok=True)
-    if (src / "tiles").exists():
-        shutil.make_archive(str(OUT / "tiles"), "zip", src / "tiles")
+    runs = src / "runs"
+    if not runs.exists():
+        return
+    for run_dir in sorted(p for p in runs.iterdir() if p.is_dir()):
+        dst = OUT / "runs" / run_dir.name
+        dst.mkdir(parents=True, exist_ok=True)
+        for name in ("stage_a_results.md", "stage_a_results.json", "stage_a_examples.md"):
+            if (run_dir / name).exists():
+                shutil.copy2(run_dir / name, dst / name)
+        if (run_dir / "tiles").exists():
+            shutil.make_archive(str(dst / "tiles"), "zip", run_dir / "tiles")
 
 
 def main() -> int:
@@ -161,20 +183,23 @@ def main() -> int:
     )
     log(versions.stdout.strip() or versions.stderr.strip())
     (OUT / "VERSIONS.txt").write_text(versions.stdout, encoding="utf-8")
-    cfg_path = write_kaggle_config()
+    cfg_paths = {name: write_kaggle_config(name, csv) for name, csv in POINT_SETS.items()}
     proc = start_server()
-    code = 1
+    codes: dict[str, int] = {}
     try:
         wait_ready(proc)
-        eval_log = open(OUT / "stage_a_eval.log", "w", encoding="utf-8")
-        cmd = [
-            sys.executable, "-m", "lsi_vlm.eval_stage_a",
-            "--config", str(cfg_path.relative_to(REPO)),
-            "--backend", "vllm", "--vllm-url", BASE_URL,
-        ]
-        log("$ " + " ".join(cmd))
-        code = subprocess.run(cmd, cwd=REPO, stdout=eval_log, stderr=subprocess.STDOUT).returncode
-        log(f"Stage A eval exit code: {code}")
+        for name, cfg_path in cfg_paths.items():
+            eval_log = open(OUT / f"stage_a_eval_{name}.log", "w", encoding="utf-8")
+            cmd = [
+                sys.executable, "-m", "lsi_vlm.eval_stage_a",
+                "--config", str(cfg_path.relative_to(REPO)),
+                "--backend", "vllm", "--vllm-url", BASE_URL,
+            ]
+            log(f"[{name}] $ " + " ".join(cmd))
+            codes[name] = subprocess.run(
+                cmd, cwd=REPO, stdout=eval_log, stderr=subprocess.STDOUT
+            ).returncode
+            log(f"[{name}] Stage A eval exit code: {codes[name]}")
     finally:
         collect_outputs()
         proc.terminate()
@@ -182,6 +207,8 @@ def main() -> int:
             proc.wait(timeout=60)
         except subprocess.TimeoutExpired:
             proc.kill()
+    (OUT / "EXIT_CODES.json").write_text(json.dumps(codes, indent=2))
+    code = 0 if codes and all(c == 0 for c in codes.values()) else 1
     (OUT / "EXIT_CODE").write_text(str(code))
     return code
 
