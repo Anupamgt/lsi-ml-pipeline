@@ -6,6 +6,10 @@ Feb 2016). Every point, positive or negative, is cut from the SAME composite, so
 imagery date cannot become a label cue. Dated positives whose event precedes the
 window are flagged ``post_event`` for a sensitivity row.
 
+Partial-orbit granules (relative orbit R133 vs R090) can report ~0% cloud cover
+while their SCL is nodata on the AOI. Those scenes are skipped and do not count
+against the per-tile contributing budget.
+
 Bands are stored in Prithvi-EO-2.0's HLS order as reflectance x 10000 (int16):
 Blue B02, Green B03, Red B04, Narrow NIR B8A, SWIR1 B11, SWIR2 B12, resampled to
 30 m on the study CRS. Band 7 is the acquisition day (days since 2015-01-01) of
@@ -48,6 +52,7 @@ RES_M = 30.0
 CHIP_PX = 224
 WINDOW = "2015-11-01/2016-02-29"
 MAX_CLOUD = 10.0
+# Applied only after a scene contributes pixels (see contributing_take).
 PER_TILE_SCENES = 3
 # Prithvi-EO-2.0 HLS band order -> Sentinel-2 L2A asset names.
 BANDS: tuple[tuple[str, str], ...] = (
@@ -102,12 +107,12 @@ def search_scenes(bounds_utm: Sequence[float]) -> list[Any]:
 
     items = _retry(_search, "STAC search")
     items = [i for i in items if float(i.properties.get("eo:cloud_cover", 100)) < MAX_CLOUD]
-    by_tile: dict[str, list[Any]] = {}
-    for item in sorted(items, key=lambda i: (float(i.properties["eo:cloud_cover"]), i.id)):
-        by_tile.setdefault(item.properties["s2:mgrs_tile"], []).append(item)
-    chosen = [i for tile in sorted(by_tile) for i in by_tile[tile][:PER_TILE_SCENES]]
-    # Fill order: clearest scenes first, across tiles.
-    return sorted(chosen, key=lambda i: (float(i.properties["eo:cloud_cover"]), i.id))
+    # Fill order: clearest first. Do *not* cap per MGRS tile here.
+    # eo:cloud_cover is computed on the observed granule sliver, so a
+    # partial-orbit tile (e.g. R133 vs R090) can rank first at ~0% cloud and
+    # still be SCL nodata (0) on the AOI. The per-tile budget is applied in
+    # build_composite after SCL is read, and only for scenes that contribute.
+    return sorted(items, key=lambda i: (float(i.properties["eo:cloud_cover"]), i.id))
 
 
 def _read_to_grid(href: str, transform, width: int, height: int, resampling: Resampling) -> np.ndarray:
@@ -121,6 +126,13 @@ def _read_to_grid(href: str, transform, width: int, height: int, resampling: Res
     return _retry(_read, f"read {href.split('?')[0][-40:]}")
 
 
+def contributing_take(
+    scl: np.ndarray, filled: np.ndarray, valid: Sequence[int] = SCL_VALID
+) -> np.ndarray:
+    """Pixels this scene can fill. All-nodata SCL (orbit sliver) yields empty."""
+    return np.isin(scl, valid) & ~filled
+
+
 def build_composite(points_csv: Path = POINTS_CSV, out: Path = COMPOSITE) -> Path:
     """First-valid-pixel composite in cloud-cover order, cloud-masked with SCL."""
     points = pd.read_csv(points_csv)
@@ -129,24 +141,34 @@ def build_composite(points_csv: Path = POINTS_CSV, out: Path = COMPOSITE) -> Pat
     scenes = search_scenes(bounds)
     if not scenes:
         raise RuntimeError(f"No Sentinel-2 scenes < {MAX_CLOUD}% cloud in {WINDOW}")
-    logger.info("Grid %dx%d; %d scenes: %s", width, height, len(scenes),
+    logger.info("Grid %dx%d; %d candidate scenes: %s", width, height, len(scenes),
                 ", ".join(f"{s.properties['s2:mgrs_tile']}@{s.datetime.date()}" for s in scenes))
 
     comp = np.zeros((len(BANDS), height, width), dtype=np.int16)
     day = np.full((height, width), -1, dtype=np.int16)
     filled = np.zeros((height, width), dtype=bool)
+    contributed: dict[str, int] = {}
+    used: list[str] = []
+    skipped_empty: list[str] = []
     for scene in scenes:
         if filled.all():
             break
+        tile = scene.properties["s2:mgrs_tile"]
+        if contributed.get(tile, 0) >= PER_TILE_SCENES:
+            continue
         scl = _read_to_grid(scene.assets["SCL"].href, transform, width, height, Resampling.nearest)
-        take = np.isin(scl, SCL_VALID) & ~filled
+        take = contributing_take(scl, filled)
         if not take.any():
+            skipped_empty.append(scene.id)
+            logger.info("  %s: 0 px on AOI (orbit sliver / nodata SCL), not counted", scene.id)
             continue
         for b, (_, asset) in enumerate(BANDS):
             arr = _read_to_grid(scene.assets[asset].href, transform, width, height, Resampling.average)
             comp[b][take] = np.clip(arr[take], 0, 32767).astype(np.int16)
         day[take] = (scene.datetime.date() - DATE_EPOCH).days
         filled |= take
+        contributed[tile] = contributed.get(tile, 0) + 1
+        used.append(scene.id)
         logger.info("  %s: +%d px, filled %.1f%%", scene.id, int(take.sum()), 100 * filled.mean())
 
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -158,9 +180,17 @@ def build_composite(points_csv: Path = POINTS_CSV, out: Path = COMPOSITE) -> Pat
             dst.set_band_description(b + 1, BANDS[b][0])
         dst.write(day, len(BANDS) + 1)
         dst.set_band_description(len(BANDS) + 1, "day_since_2015_01_01")
-        dst.update_tags(source="sentinel-2-l2a (Planetary Computer)", window=WINDOW,
-                        max_cloud=str(MAX_CLOUD), scl_valid=",".join(map(str, SCL_VALID)),
-                        scale="reflectance x 10000", scenes=",".join(s.id for s in scenes))
+        dst.update_tags(
+            source="sentinel-2-l2a (Planetary Computer)",
+            window=WINDOW,
+            max_cloud=str(MAX_CLOUD),
+            scl_valid=",".join(map(str, SCL_VALID)),
+            scale="reflectance x 10000",
+            fill_order="eo:cloud_cover then id",
+            per_tile_contributing=str(PER_TILE_SCENES),
+            scenes=",".join(used),
+            skipped_empty=",".join(skipped_empty),
+        )
     logger.info("Wrote %s (filled %.2f%%)", out, 100 * filled.mean())
     return out
 

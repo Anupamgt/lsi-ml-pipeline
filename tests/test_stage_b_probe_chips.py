@@ -89,3 +89,36 @@ def test_cut_chip_is_boundless_and_manifest_check(tmp_path):
     with pytest.raises(RuntimeError, match="below"):
         chips.check_manifest(man)
     chips.check_manifest(man.assign(valid_fraction=[1.0, 0.99]))
+
+
+def test_orbit_sliver_scl_does_not_consume_per_tile_budget():
+    """R133 granules can have ~0% eo:cloud_cover yet SCL=0 on the AOI.
+
+    Capping per MGRS tile *before* reading SCL was dropping the R090 46QDL
+    scenes that actually cover the southern quarter of the B0 grid.
+    Empty SCL must not count against PER_TILE_SCENES.
+    """
+    h, w = 8, 8
+    sliver = np.zeros((h, w), dtype=np.uint8)  # nodata on AOI
+    good = np.full((h, w), 4, dtype=np.uint8)  # vegetation
+    # Three empty scenes (would exhaust the old pre-read cap of 3) then one good.
+    tiles = ["46QDL"] * 4
+    scls = [sliver, sliver, sliver, good]
+    filled = np.zeros((h, w), dtype=bool)
+    contributed: dict[str, int] = {}
+    used: list[int] = []
+    for i, (tile, scl) in enumerate(zip(tiles, scls)):
+        if contributed.get(tile, 0) >= chips.PER_TILE_SCENES:
+            continue
+        take = chips.contributing_take(scl, filled)
+        if not take.any():
+            continue
+        filled |= take
+        contributed[tile] = contributed.get(tile, 0) + 1
+        used.append(i)
+    assert used == [3]
+    assert filled.all()
+    assert chips.contributing_take(sliver, np.zeros((h, w), dtype=bool)).sum() == 0
+    for cls in chips.SCL_VALID:
+        arr = np.full((2, 2), cls, dtype=np.uint8)
+        assert chips.contributing_take(arr, np.zeros((2, 2), dtype=bool)).all()
