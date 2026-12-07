@@ -1,0 +1,93 @@
+factor,factor_title,class,label,area_pct,N_i_train,FR,FRn,nepal_area_pct,N_scars,FR_scars,key
+rainfall,Rainfall (CHIRPS 1991-2020 mean annual),1,Q1 [378 to 984 mm],20.004,13,1.12,0.764,1.317,256,1.573,rainfall:1
+rainfall,Rainfall (CHIRPS 1991-2020 mean annual),2,Q2 [984 to 1.14e+03 mm],19.993,17,1.466,1.0,9.831,1777,1.463,rainfall:2
+rainfall,Rainfall (CHIRPS 1991-2020 mean annual),3,Q3 [1.14e+03 to 1.23e+03 mm],19.999,5,0.431,0.294,11.064,1330,0.973,rainfall:3
+rainfall,Rainfall (CHIRPS 1991-2020 mean annual),4,Q4 [1.23e+03 to 1.35e+03 mm],19.999,11,0.948,0.647,27.714,3033,0.886,rainfall:4
+rainfall,Rainfall (CHIRPS 1991-2020 mean annual),5,Q5 [1.35e+03 to 1.99e+03 mm],20.005,12,1.034,0.705,50.073,5960,0.963,rainfall:5
+earthquake,"Earthquake magnitude (IDW, USGS M>=4)",1,Q1 [4.02 to 4.53 M],20.0,17,1.466,0.81,18.994,2984,1.271,earthquake:1
+earthquake,"Earthquake magnitude (IDW, USGS M>=4)",2,Q2 [4.53 to 4.57 M],19.999,8,0.69,0.381,29.24,3919,1.085,earthquake:2
+earthquake,"Earthquake magnitude (IDW, USGS M>=4)",3,Q3 [4.57 to 4.58 M],19.998,6,0.517,0.286,24.02,1955,0.659,earthquake:3
+earthquake,"Earthquake magnitude (IDW, USGS M>=4)",4,Q4 [4.58 to 4.61 M],20.004,6,0.517,0.286,20.74,2575,1.005,earthquake:4
+earthquake,"Earthquake magnitude (IDW, USGS M>=4)",5,Q5 [4.61 to 6.32 M],20.0,21,1.81,1.0,7.006,923,1.066,earthquake:5
+slope,Slope,1,0-15 deg,26.236,18,1.183,0.877,10.191,318,0.253,slope:1
+slope,Slope,2,15-25 deg,20.452,16,1.349,1.0,24.721,1427,0.467,slope:2
+slope,Slope,3,25-35 deg,27.61,15,0.937,0.694,36.55,3958,0.876,slope:3
+slope,Slope,4,35-45 deg,19.207,7,0.628,0.466,24.009,5079,1.712,slope:4
+slope,Slope,5,>45 deg,6.495,2,0.531,0.394,4.529,1574,2.813,slope:5
+altitude,Altitude,1,"<1,000 m",25.397,15,1.018,0.691,15.567,2604,1.354,altitude:1
+altitude,Altitude,2,"1,000-2,000 m",32.749,28,1.474,1.0,61.239,7039,0.93,altitude:2
+altitude,Altitude,3,"2,000-3,000 m",13.376,10,1.289,0.874,22.961,2705,0.953,altitude:3
+altitude,Altitude,4,"3,000-4,500 m",12.356,5,0.698,0.473,0.233,8,0.277,altitude:4
+altitude,Altitude,5,">4,500 m",16.122,0,0.0,0.0,0.0,0,0.0,altitude:5
+drainage_dist,Distance to drainages,1,0-100 m,14.372,18,2.159,0.867,13.75,1786,1.051,drainage_dist:1
+drainage_dist,Distance to drainages,2,100-200 m,11.772,17,2.49,1.0,11.654,1857,1.29,drainage_dist:2
+drainage_dist,Distance to drainages,3,200-300 m,11.084,2,0.311,0.125,11.16,1509,1.094,drainage_dist:3
+drainage_dist,Distance to drainages,4,300-400 m,10.349,5,0.833,0.335,10.612,1264,0.964,drainage_dist:4
+drainage_dist,Distance to drainages,5,>400 m,52.424,16,0.526,0.211,52.825,5940,0.91,drainage_dist:5
+tri,Terrain ruggedness index (TRI),1,Q1 [0 to 15.9 m],20.004,11,0.948,0.549,3.95,63,0.129,tri:1
+tri,Terrain ruggedness index (TRI),2,Q2 [15.9 to 32.2 m],19.968,20,1.727,1.0,21.551,1015,0.381,tri:2
+tri,Terrain ruggedness index (TRI),3,Q3 [32.2 to 43.9 m],20.036,10,0.861,0.498,26.94,2207,0.663,tri:3
+tri,Terrain ruggedness index (TRI),4,Q4 [43.9 to 56.7 m],20.005,11,0.948,0.549,26.413,3640,1.115,tri:4
+tri,Terrain ruggedness index (TRI),5,Q5 [56.7 to 443 m],19.988,6,0.518,0.3,21.146,5431,2.079,tri:5
+geomorphology,Geomorphology (geomorphons),1,Flat,6.912,0,0.0,0.0,0.007,0,0.0,geomorphology:1
+geomorphology,Geomorphology (geomorphons),2,Peak / ridge,14.001,10,1.231,0.522,15.819,1455,0.744,geomorphology:2
+geomorphology,Geomorphology (geomorphons),3,Shoulder / spur,18.038,9,0.86,0.365,20.517,2388,0.942,geomorphology:3
+geomorphology,Geomorphology (geomorphons),4,Slope,28.634,10,0.602,0.255,29.331,4270,1.178,geomorphology:4
+geomorphology,Geomorphology (geomorphons),5,Hollow / footslope,18.516,10,0.931,0.395,17.906,2584,1.168,geomorphology:5
+geomorphology,Geomorphology (geomorphons),6,Valley / pit,13.898,19,2.357,1.0,16.42,1659,0.818,geomorphology:6
+geology,Geology (GLiM lithology),1,Unconsolidated sediments,15.588,0,0.0,0.0,0.0,0,0.0,geology:1
+geology,Geology (GLiM lithology),2,Siliciclastic sedimentary,18.966,17,1.545,0.398,6.842,670,0.793,geology:2
+geology,Geology (GLiM lithology),3,Mixed sedimentary,9.677,8,1.425,0.367,32.538,4780,1.189,geology:3
+geology,Geology (GLiM lithology),4,Carbonate sedimentary,14.931,3,0.346,0.089,0.0,0,0.0,geology:4
+geology,Geology (GLiM lithology),5,Acid plutonic,5.856,3,0.883,0.228,5.043,356,0.571,geology:5
+geology,Geology (GLiM lithology),8,Acid volcanic,0.001,0,0.0,0.0,0.0,0,0.0,geology:8
+geology,Geology (GLiM lithology),9,Intermediate volcanic,0.191,0,0.0,0.0,0.0,0,0.0,geology:9
+geology,Geology (GLiM lithology),10,Basic volcanic,0.889,2,3.88,1.0,0.0,0,0.0,geology:10
+geology,Geology (GLiM lithology),11,Metamorphic,33.843,25,1.274,0.328,55.456,6520,0.952,geology:11
+geology,Geology (GLiM lithology),12,Ice and glaciers,0.058,0,0.0,0.0,0.0,0,0.0,geology:12
+soil,Soil texture (SoilGrids),1,Coarse loam (sand >= 45%),20.696,9,0.75,0.391,2.175,298,1.109,soil:1
+soil,Soil texture (SoilGrids),2,Medium loam,50.806,24,0.814,0.424,72.756,9389,1.044,soil:2
+soil,Soil texture (SoilGrids),3,Fine loam (clay 25-40%),20.415,16,1.351,0.704,25.015,2667,0.863,soil:3
+soil,Soil texture (SoilGrids),5,Rock / ice (no soil),8.083,9,1.92,1.0,0.054,2,0.302,soil:5
+gravity,Simple Bouguer gravity anomaly,1,Q1 [-837 to -437 mGal],19.988,0,0.0,0.0,0.0,0,0.0,gravity:1
+gravity,Simple Bouguer gravity anomaly,2,Q2 [-437 to -233 mGal],20.01,14,1.206,0.778,42.737,5013,0.949,gravity:2
+gravity,Simple Bouguer gravity anomaly,3,Q3 [-233 to -167 mGal],19.996,14,1.207,0.778,38.504,4294,0.903,gravity:3
+gravity,Simple Bouguer gravity anomaly,4,Q4 [-167 to -84.9 mGal],20.009,18,1.551,1.0,18.62,3049,1.325,gravity:4
+gravity,Simple Bouguer gravity anomaly,5,Q5 [-84.9 to 95.7 mGal],19.997,12,1.035,0.667,0.139,0,0.0,gravity:5
+faults_dist,Distance to faults (GEM),1,0-2 km,2.51,1,0.687,0.626,0.0,0,0.0,faults_dist:1
+faults_dist,Distance to faults (GEM),2,2-5 km,3.231,2,1.067,0.973,0.0,0,0.0,faults_dist:2
+faults_dist,Distance to faults (GEM),3,5-10 km,4.729,2,0.729,0.665,1.14,124,0.88,faults_dist:3
+faults_dist,Distance to faults (GEM),4,10-20 km,9.36,2,0.368,0.336,13.568,1718,1.025,faults_dist:4
+faults_dist,Distance to faults (GEM),5,>20 km,80.171,51,1.097,1.0,85.292,10514,0.998,faults_dist:5
+sti,Sediment transport index (STI),1,Q1 [0 to 7.01],19.995,9,0.776,0.45,6.425,310,0.39,sti:1
+sti,Sediment transport index (STI),2,Q2 [7.01 to 20.6],20.005,20,1.724,1.0,24.913,1723,0.56,sti:2
+sti,Sediment transport index (STI),3,Q3 [20.6 to 34.6],20.016,6,0.517,0.3,26.018,3019,0.939,sti:3
+sti,Sediment transport index (STI),4,Q4 [34.6 to 59.3],20.029,11,0.947,0.549,23.027,3972,1.396,sti:4
+sti,Sediment transport index (STI),5,Q5 [59.3 to 3.37e+05],19.955,12,1.037,0.601,19.616,3332,1.375,sti:5
+twi,Topographic wetness index (TWI),1,Q1 [2.54 to 4.91],19.996,7,0.604,0.318,26.217,3807,1.175,twi:1
+twi,Topographic wetness index (TWI),2,Q2 [4.91 to 5.57],20.025,8,0.689,0.363,25.527,3340,1.059,twi:2
+twi,Topographic wetness index (TWI),3,Q3 [5.57 to 6.45],19.992,12,1.035,0.545,21.408,2553,0.965,twi:3
+twi,Topographic wetness index (TWI),4,Q4 [6.45 to 7.9],19.993,22,1.897,1.0,15.827,1790,0.915,twi:4
+twi,Topographic wetness index (TWI),5,Q5 [7.9 to 27.4],19.994,9,0.776,0.409,11.021,866,0.636,twi:5
+spi,Stream power index (SPI),1,Q1 [0.0296 to 2.92],19.964,8,0.691,0.401,8.888,525,0.478,spi:1
+spi,Stream power index (SPI),2,Q2 [2.92 to 4.05],20.027,20,1.722,1.0,25.146,2061,0.663,spi:2
+spi,Stream power index (SPI),3,Q3 [4.05 to 4.8],20.017,6,0.517,0.3,25.328,3243,1.036,spi:3
+spi,Stream power index (SPI),4,Q4 [4.8 to 5.7],20.004,11,0.948,0.551,21.934,3657,1.349,spi:4
+spi,Stream power index (SPI),5,Q5 [5.7 to 19.9],19.988,13,1.121,0.651,18.704,2870,1.242,spi:5
+roads_dist,Distance to roads (OSM),1,0-250 m,25.407,48,3.257,1.0,16.491,2600,1.276,roads_dist:1
+roads_dist,Distance to roads (OSM),2,250-500 m,12.021,5,0.717,0.22,11.106,1458,1.062,roads_dist:2
+roads_dist,Distance to roads (OSM),3,"500-1,000 m",13.681,0,0.0,0.0,16.661,2318,1.126,roads_dist:3
+roads_dist,Distance to roads (OSM),4,1-2 km,13.017,1,0.132,0.041,20.366,2386,0.948,roads_dist:4
+roads_dist,Distance to roads (OSM),5,>2 km,35.874,4,0.192,0.059,35.376,3594,0.822,roads_dist:5
+lulc,Land use / land cover (WorldCover),1,Water / wetland,0.598,1,2.882,0.135,0.355,9,0.205,lulc:1
+lulc,Land use / land cover (WorldCover),2,Snow / ice,11.794,0,0.0,0.0,0.0,0,0.0,lulc:2
+lulc,Land use / land cover (WorldCover),3,Built-up,0.973,12,21.273,1.0,0.048,1,0.167,lulc:3
+lulc,Land use / land cover (WorldCover),4,Barren / sparse,8.326,4,0.828,0.039,0.512,115,1.819,lulc:4
+lulc,Land use / land cover (WorldCover),5,Agriculture,6.83,0,0.0,0.0,4.54,57,0.102,lulc:5
+lulc,Land use / land cover (WorldCover),6,Forest,54.674,27,0.851,0.04,78.591,8540,0.879,lulc:6
+lulc,Land use / land cover (WorldCover),7,Shrub / grassland,16.806,14,1.436,0.068,15.954,3634,1.843,lulc:7
+ndvi,NDVI (Sentinel-2 dry season),1,< -0.18,0.084,0,0.0,0.0,0.0,0,0.0,ndvi:1
+ndvi,NDVI (Sentinel-2 dry season),2,-0.18 to 0.02,18.832,1,0.092,0.029,0.003,0,0.0,ndvi:2
+ndvi,NDVI (Sentinel-2 dry season),3,0.02-0.22,7.311,9,2.122,0.682,1.109,260,1.898,ndvi:3
+ndvi,NDVI (Sentinel-2 dry season),4,0.22-0.42,17.166,31,3.114,1.0,19.132,4241,1.794,ndvi:4
+ndvi,NDVI (Sentinel-2 dry season),5,>= 0.42,56.607,17,0.518,0.166,79.756,7855,0.797,ndvi:5

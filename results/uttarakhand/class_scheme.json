@@ -1,0 +1,473 @@
+{
+  "rainfall": {
+    "title": "Rainfall (CHIRPS 1991-2020 mean annual)",
+    "source": "rainfall_mm",
+    "kind": "quantile",
+    "unit": "mm",
+    "breaks": [
+      983.9713134765625,
+      1135.4520263671875,
+      1233.453857421875,
+      1351.657958984375
+    ],
+    "labels": [
+      "Q1 [378 to 984 mm]",
+      "Q2 [984 to 1.14e+03 mm]",
+      "Q3 [1.14e+03 to 1.23e+03 mm]",
+      "Q4 [1.23e+03 to 1.35e+03 mm]",
+      "Q5 [1.35e+03 to 1.99e+03 mm]"
+    ],
+    "class_cells": {
+      "1": 11872925,
+      "2": 11866537,
+      "3": 11870341,
+      "4": 11869961,
+      "5": 11873529
+    },
+    "nodata_in_state": 0
+  },
+  "earthquake": {
+    "title": "Earthquake magnitude (IDW, USGS M>=4)",
+    "source": "eq_idw_mag",
+    "kind": "quantile",
+    "unit": "M",
+    "breaks": [
+      4.528015613555908,
+      4.56974983215332,
+      4.583786487579346,
+      4.612690448760986
+    ],
+    "labels": [
+      "Q1 [4.02 to 4.53 M]",
+      "Q2 [4.53 to 4.57 M]",
+      "Q3 [4.57 to 4.58 M]",
+      "Q4 [4.58 to 4.61 M]",
+      "Q5 [4.61 to 6.32 M]"
+    ],
+    "class_cells": {
+      "1": 11870703,
+      "2": 11870020,
+      "3": 11869302,
+      "4": 11872855,
+      "5": 11870413
+    },
+    "nodata_in_state": 0
+  },
+  "slope": {
+    "title": "Slope",
+    "source": "slope_deg",
+    "kind": "breaks",
+    "unit": "",
+    "breaks": [
+      15,
+      25,
+      35,
+      45
+    ],
+    "labels": [
+      "0-15 deg",
+      "15-25 deg",
+      "25-35 deg",
+      "35-45 deg",
+      ">45 deg"
+    ],
+    "class_cells": {
+      "1": 15571793,
+      "2": 12138820,
+      "3": 16387405,
+      "4": 11400278,
+      "5": 3854997
+    },
+    "nodata_in_state": 0
+  },
+  "altitude": {
+    "title": "Altitude",
+    "source": "elevation_m",
+    "kind": "breaks",
+    "unit": "",
+    "breaks": [
+      1000,
+      2000,
+      3000,
+      4500
+    ],
+    "labels": [
+      "<1,000 m",
+      "1,000-2,000 m",
+      "2,000-3,000 m",
+      "3,000-4,500 m",
+      ">4,500 m"
+    ],
+    "class_cells": {
+      "1": 15073774,
+      "2": 19437891,
+      "3": 7938862,
+      "4": 7333927,
+      "5": 9568839
+    },
+    "nodata_in_state": 0
+  },
+  "drainage_dist": {
+    "title": "Distance to drainages",
+    "source": "dist_drainage_m",
+    "kind": "breaks",
+    "unit": "",
+    "breaks": [
+      100,
+      200,
+      300,
+      400
+    ],
+    "labels": [
+      "0-100 m",
+      "100-200 m",
+      "200-300 m",
+      "300-400 m",
+      ">400 m"
+    ],
+    "class_cells": {
+      "1": 8530017,
+      "2": 6987006,
+      "3": 6578618,
+      "4": 6142278,
+      "5": 31115374
+    },
+    "nodata_in_state": 0
+  },
+  "tri": {
+    "title": "Terrain ruggedness index (TRI)",
+    "source": "tri_m",
+    "kind": "quantile",
+    "unit": "m",
+    "breaks": [
+      15.924264907836914,
+      32.215118408203125,
+      43.918663024902344,
+      56.74285125732422
+    ],
+    "labels": [
+      "Q1 [0 to 15.9 m]",
+      "Q2 [15.9 to 32.2 m]",
+      "Q3 [32.2 to 43.9 m]",
+      "Q4 [43.9 to 56.7 m]",
+      "Q5 [56.7 to 443 m]"
+    ],
+    "class_cells": {
+      "1": 11872907,
+      "2": 11851378,
+      "3": 11891821,
+      "4": 11873437,
+      "5": 11863750
+    },
+    "nodata_in_state": 0
+  },
+  "geomorphology": {
+    "title": "Geomorphology (geomorphons)",
+    "source": "geomorphons",
+    "kind": "categorical",
+    "unit": "",
+    "cat_map": {
+      "1": 1,
+      "2": 2,
+      "3": 2,
+      "4": 3,
+      "5": 3,
+      "6": 4,
+      "7": 5,
+      "8": 5,
+      "9": 6,
+      "10": 6
+    },
+    "names": {
+      "1": "Flat",
+      "2": "Peak / ridge",
+      "3": "Shoulder / spur",
+      "4": "Slope",
+      "5": "Hollow / footslope",
+      "6": "Valley / pit"
+    },
+    "class_cells": {
+      "1": 4102525,
+      "2": 8310295,
+      "3": 10706084,
+      "4": 16995422,
+      "5": 10990096,
+      "6": 8248871
+    },
+    "nodata_in_state": 0
+  },
+  "geology": {
+    "title": "Geology (GLiM lithology)",
+    "source": "geology_glim",
+    "kind": "categorical",
+    "unit": "",
+    "cat_map": null,
+    "names": {
+      "1": "Unconsolidated sediments",
+      "2": "Siliciclastic sedimentary",
+      "3": "Mixed sedimentary",
+      "4": "Carbonate sedimentary",
+      "5": "Acid plutonic",
+      "6": "Intermediate plutonic",
+      "7": "Basic plutonic",
+      "8": "Acid volcanic",
+      "9": "Intermediate volcanic",
+      "10": "Basic volcanic",
+      "11": "Metamorphic",
+      "12": "Ice and glaciers",
+      "13": "Pyroclastics",
+      "14": "Evaporites",
+      "15": "Water bodies",
+      "16": "No data"
+    },
+    "class_cells": {
+      "1": 9252023,
+      "2": 11257072,
+      "3": 5743528,
+      "4": 8862223,
+      "5": 3475897,
+      "8": 683,
+      "9": 113184,
+      "10": 527456,
+      "11": 20086971,
+      "12": 34256
+    },
+    "nodata_in_state": 0
+  },
+  "soil": {
+    "title": "Soil texture (SoilGrids)",
+    "source": "soil_texture",
+    "kind": "categorical",
+    "unit": "",
+    "cat_map": null,
+    "names": {
+      "1": "Coarse loam (sand >= 45%)",
+      "2": "Medium loam",
+      "3": "Fine loam (clay 25-40%)",
+      "4": "Clayey (clay >= 40%)",
+      "5": "Rock / ice (no soil)"
+    },
+    "class_cells": {
+      "1": 12283745,
+      "2": 30155309,
+      "3": 12116860,
+      "5": 4797379
+    },
+    "nodata_in_state": 0
+  },
+  "gravity": {
+    "title": "Simple Bouguer gravity anomaly",
+    "source": "bouguer_mgal",
+    "kind": "quantile",
+    "unit": "mGal",
+    "breaks": [
+      -437.46484375,
+      -232.8657989501953,
+      -166.70957946777344,
+      -84.8689956665039
+    ],
+    "labels": [
+      "Q1 [-837 to -437 mGal]",
+      "Q2 [-437 to -233 mGal]",
+      "Q3 [-233 to -167 mGal]",
+      "Q4 [-167 to -84.9 mGal]",
+      "Q5 [-84.9 to 95.7 mGal]"
+    ],
+    "class_cells": {
+      "1": 11863688,
+      "2": 11876487,
+      "3": 11868441,
+      "4": 11875761,
+      "5": 11868916
+    },
+    "nodata_in_state": 0
+  },
+  "faults_dist": {
+    "title": "Distance to faults (GEM)",
+    "source": "dist_faults_m",
+    "kind": "breaks",
+    "unit": "",
+    "breaks": [
+      2000,
+      5000,
+      10000,
+      20000
+    ],
+    "labels": [
+      "0-2 km",
+      "2-5 km",
+      "5-10 km",
+      "10-20 km",
+      ">20 km"
+    ],
+    "class_cells": {
+      "1": 1489650,
+      "2": 1917898,
+      "3": 2806651,
+      "4": 5555194,
+      "5": 47583900
+    },
+    "nodata_in_state": 0
+  },
+  "sti": {
+    "title": "Sediment transport index (STI)",
+    "source": "sti",
+    "kind": "quantile",
+    "unit": "",
+    "breaks": [
+      7.011850833892822,
+      20.6323184967041,
+      34.627471923828125,
+      59.30337142944336
+    ],
+    "labels": [
+      "Q1 [0 to 7.01]",
+      "Q2 [7.01 to 20.6]",
+      "Q3 [20.6 to 34.6]",
+      "Q4 [34.6 to 59.3]",
+      "Q5 [59.3 to 3.37e+05]"
+    ],
+    "class_cells": {
+      "1": 11867888,
+      "2": 11873356,
+      "3": 11880451,
+      "4": 11887591,
+      "5": 11844007
+    },
+    "nodata_in_state": 0
+  },
+  "twi": {
+    "title": "Topographic wetness index (TWI)",
+    "source": "twi",
+    "kind": "quantile",
+    "unit": "",
+    "breaks": [
+      4.907443046569824,
+      5.57363224029541,
+      6.454092025756836,
+      7.895181179046631
+    ],
+    "labels": [
+      "Q1 [2.54 to 4.91]",
+      "Q2 [4.91 to 5.57]",
+      "Q3 [5.57 to 6.45]",
+      "Q4 [6.45 to 7.9]",
+      "Q5 [7.9 to 27.4]"
+    ],
+    "class_cells": {
+      "1": 11868072,
+      "2": 11885678,
+      "3": 11865805,
+      "4": 11866458,
+      "5": 11867280
+    },
+    "nodata_in_state": 0
+  },
+  "spi": {
+    "title": "Stream power index (SPI)",
+    "source": "spi",
+    "kind": "quantile",
+    "unit": "",
+    "breaks": [
+      2.9173474311828613,
+      4.049302101135254,
+      4.796766757965088,
+      5.697021961212158
+    ],
+    "labels": [
+      "Q1 [0.0296 to 2.92]",
+      "Q2 [2.92 to 4.05]",
+      "Q3 [4.05 to 4.8]",
+      "Q4 [4.8 to 5.7]",
+      "Q5 [5.7 to 19.9]"
+    ],
+    "class_cells": {
+      "1": 11849289,
+      "2": 11886502,
+      "3": 11880731,
+      "4": 11873000,
+      "5": 11863771
+    },
+    "nodata_in_state": 0
+  },
+  "roads_dist": {
+    "title": "Distance to roads (OSM)",
+    "source": "dist_roads_m",
+    "kind": "breaks",
+    "unit": "",
+    "breaks": [
+      250,
+      500,
+      1000,
+      2000
+    ],
+    "labels": [
+      "0-250 m",
+      "250-500 m",
+      "500-1,000 m",
+      "1-2 km",
+      ">2 km"
+    ],
+    "class_cells": {
+      "1": 15079899,
+      "2": 7134613,
+      "3": 8120197,
+      "4": 7725986,
+      "5": 21292598
+    },
+    "nodata_in_state": 0
+  },
+  "lulc": {
+    "title": "Land use / land cover (WorldCover)",
+    "source": "lulc_class",
+    "kind": "categorical",
+    "unit": "",
+    "cat_map": null,
+    "names": {
+      "1": "Water / wetland",
+      "2": "Snow / ice",
+      "3": "Built-up",
+      "4": "Barren / sparse",
+      "5": "Agriculture",
+      "6": "Forest",
+      "7": "Shrub / grassland"
+    },
+    "class_cells": {
+      "1": 355052,
+      "2": 7000219,
+      "3": 577254,
+      "4": 4941644,
+      "5": 4053600,
+      "6": 32450577,
+      "7": 9974947
+    },
+    "nodata_in_state": 0
+  },
+  "ndvi": {
+    "title": "NDVI (Sentinel-2 dry season)",
+    "source": "ndvi",
+    "kind": "breaks",
+    "unit": "",
+    "breaks": [
+      -0.18,
+      0.02,
+      0.22,
+      0.42
+    ],
+    "labels": [
+      "< -0.18",
+      "-0.18 to 0.02",
+      "0.02-0.22",
+      "0.22-0.42",
+      ">= 0.42"
+    ],
+    "class_cells": {
+      "1": 49601,
+      "2": 11177422,
+      "3": 4339539,
+      "4": 10188504,
+      "5": 33598227
+    },
+    "nodata_in_state": 0
+  }
+}

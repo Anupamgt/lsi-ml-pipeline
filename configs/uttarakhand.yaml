@@ -1,0 +1,38 @@
+# Study-area config for Uttarakhand (whole state, 53,418 km2), primary inventory.
+# Built by the uttarakhand/ scripts; see uttarakhand/README.md for the run order.
+# Primary inventory = NASA GLC points with location accuracy <= 5 km.
+# Sensitivity run with every point: configs/uttarakhand_all.yaml.
+
+name: uttarakhand
+crs: EPSG:32644
+
+study_bbox:            # state bbox in UTM 44N (+3 km pad)
+  x_min: 168000.0
+  x_max: 507120.0
+  y_min: 3175440.0
+  y_max: 3484500.0
+
+buffer_radius: 1000.0          # Buffered LOOCV exclusion radius (m), as Aizawl
+min_sample_buffer_m: 500.0     # pseudo-absences >= 500 m from any landslide, as Aizawl
+
+paths:
+  fr_table: outputs_uttarakhand/fr_primary/fr_class_table_17factor.csv
+  fr_results: outputs_uttarakhand/fr_primary/fr_results.json
+  rasters_dir: outputs_uttarakhand/sonker_17
+  landslide_points: outputs_uttarakhand/fr_primary/landslide_points.gpkg
+  training_csv: outputs_uttarakhand/ml_primary/landslide_training_data.csv
+  grid_csv: outputs_uttarakhand/ml_primary/uttarakhand_grid.csv
+
+pu_bagging:
+  n_bags: 10
+  sample_ratio: 1.0
+  inner_buffer_m: 500.0
+  outer_buffer_m: null
+
+feature_selection:
+  corr_threshold: 0.85
+  ga_population: 20
+  ga_generations: 15
+  ga_mutation_rate: 0.15
+  ga_crossover_rate: 0.7
+  ga_evaluator: rf

@@ -1,0 +1,16 @@
+step,stage,detail,status
+1,Study area,"State + 13 districts (geoBoundaries), 30 m UTM 44N grid",done
+2,Inventory,NASA GLC + OSM points; Far-West Nepal mapped scars as external test,done
+3,Terrain factors,"Copernicus 30 m DEM; slope, TRI, TWI, SPI, STI, drainage, geomorphons (GDAL + GRASS in QGIS)",done
+4,"Climate, hazard, land factors","CHIRPS rainfall, USGS quakes, GEM faults, GGMplus gravity, GLiM, SoilGrids, WorldCover, OSM roads",done
+5,NDVI,Sentinel-2 L2A Nov-Feb median; winter snow and shadow gaps filled,done
+6,17 factor classes,"Aizawl class scheme, breaks adapted to Uttarakhand",done
+7,Frequency Ratio,"FR table, LSI = sum FRn, 5 Jenks zones, success/prediction AUC",done
+8,ML: RF / LR / XGBoost,"lsi_pipeline with 1 km buffered LOOCV, 240 m prediction grid",done
+9,Sensitivity: all points,Same pipeline with all 187 GLC points,done
+10,Ablation: physical factors only,FR without roads and land cover (reporting bias),done
+11,Scar-trained variant,"FR + ML trained on 12,356 mapped scars, applied to Uttarakhand",done
+12,Maps,"Presentation-style maps with north arrow, scale bar and graticule",done
+13,QGIS project,Uttarakhand_LSI.qgz with styled layers and a print layout,done
+14,Compare with Aizawl in QGIS,Side-by-side review of both projects,next
+15,Better inventory,GSI Bhukosh NLSM polygons (login) or the NERC Bhagirathi inventory (embargoed to 2028),next

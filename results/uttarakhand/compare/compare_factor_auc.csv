@@ -1,0 +1,18 @@
+factor,name,aizawl_auc,aizawl_classes_ge5pct,aizawl_largest_class_pct,aizawl_max_fr,aizawl_top_class,uttarakhand_auc,uttarakhand_classes_ge5pct,uttarakhand_largest_class_pct,uttarakhand_max_fr,uttarakhand_top_class,aizawl_degenerate,uttarakhand_degenerate
+rainfall,Rainfall,0.75,5,20.0,2.67,Q3,0.594,5,20.0,1.47,Q2 [984 to 1.14e+03 mm],False,False
+earthquake,Earthquake,0.519,1,96.2,1.04,Sonker M class 3,0.627,5,20.0,1.81,Q5 [4.61 to 6.32 M],True,False
+slope,Slope,0.58,3,50.2,1.42,25-35 deg,0.556,5,27.6,1.35,15-25 deg,False,False
+altitude,Altitude,0.506,1,98.8,1.01,221-1500 m (Sonker),0.637,5,32.7,1.47,"1,000-2,000 m",True,False
+drainage_dist,Dist. drainage,0.692,4,36.8,3.15,200-300 m,0.66,5,52.4,2.49,100-200 m,False,False
+tri,TRI,0.5,1,100.0,1.0,Sonker TRI 5 (roughest),0.576,5,20.0,1.73,Q2 [15.9 to 32.2 m],True,False
+geomorphology,Geomorphology,0.497,2,50.6,1.19,class 4,0.61,6,28.6,2.36,Valley / pit,False,False
+geology,Geology,0.5,1,100.0,1.0,su Unconsolidated sediments,0.628,6,33.8,3.88,Basic volcanic,True,False
+soil,Soil,0.54,2,83.0,1.04,class 1,0.571,4,50.8,1.92,Rock / ice (no soil),False,False
+gravity,Gravity,0.741,5,20.0,2.67,Q3,0.632,5,20.0,1.55,Q4 [-167 to -84.9 mGal],False,False
+faults_dist,Dist. faults,0.541,5,74.5,3.17,class 4,0.55,2,80.2,1.1,>20 km,False,False
+sti,STI,0.564,5,35.6,1.74,STI 4,0.601,5,20.0,1.72,Q2 [7.01 to 20.6],False,False
+twi,TWI,0.535,3,54.2,1.35,TWI 2,0.568,5,20.0,1.9,Q4 [6.45 to 7.9],False,False
+spi,SPI,0.58,2,86.3,3.64,SPI 4,0.594,5,20.0,1.72,Q2 [2.92 to 4.05],False,False
+roads_dist,Dist. roads,0.5,1,100.0,1.0,0-1000 m (Sonker),0.818,5,35.9,3.26,0-250 m,True,False
+lulc,LULC,0.85,1,94.5,40.79,Build-up,0.728,5,54.7,21.27,Built-up,True,False
+ndvi,NDVI,0.77,1,99.5,340.74,Moderate (0.02-0.22),0.746,4,56.6,3.11,0.22-0.42,True,False

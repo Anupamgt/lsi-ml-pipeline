@@ -91,3 +91,6 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Uttarakhand ML runs: the 240 m grid score tables are 24-32 MB each (regenerate via uttarakhand/run_all.sh)
+results/uttarakhand_*/susceptibility_*.csv

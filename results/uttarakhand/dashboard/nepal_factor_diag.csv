@@ -1,0 +1,18 @@
+factor,factor_title,auc_glc_weights,auc_scar_weights,auc_raw_value
+rainfall,Rainfall (CHIRPS 1991-2020 mean annual),0.53,0.532,0.487
+earthquake,"Earthquake magnitude (IDW, USGS M>=4)",0.536,0.558,0.469
+slope,Slope,0.34,0.665,0.679
+altitude,Altitude,0.472,0.529,0.471
+drainage_dist,Distance to drainages,0.519,0.53,0.477
+tri,Terrain ruggedness index (TRI),0.363,0.669,0.681
+geomorphology,Geomorphology (geomorphons),0.462,0.55,
+geology,Geology (GLiM lithology),0.523,0.538,
+soil,Soil texture (SoilGrids),0.483,0.517,
+gravity,Simple Bouguer gravity anomaly,0.527,0.535,0.525
+faults_dist,Distance to faults (GEM),0.501,0.5,0.549
+sti,Sediment transport index (STI),0.478,0.601,0.604
+twi,Topographic wetness index (TWI),0.472,0.541,0.456
+spi,Stream power index (SPI),0.478,0.584,0.58
+roads_dist,Distance to roads (OSM),0.512,0.546,0.448
+lulc,Land use / land cover (WorldCover),0.578,0.586,
+ndvi,NDVI (Sentinel-2 dry season),0.581,0.581,0.357

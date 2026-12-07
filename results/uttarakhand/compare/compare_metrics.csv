@@ -1,0 +1,6 @@
+metric,aizawl,uttarakhand,uttarakhand_all_points,difference
+FR success (training points),0.938,0.915,,-0.023
+FR prediction (held-out 30%),0.792,0.823,,0.031
+RF buffered LOOCV (1 km),0.834,0.896,0.848,0.062
+LR buffered LOOCV (1 km),0.771,0.899,0.854,0.128
+XGB buffered LOOCV (1 km),0.734,0.869,0.809,0.135

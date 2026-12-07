@@ -1,0 +1,14 @@
+layer,source,resolution,licence
+Inventory (training),NASA Global Landslide Catalog,"points, 1-50 km location accuracy",Public domain (NASA)
+Inventory (external test / scar variant),"Far-West Nepal inventory, Zenodo 10.5281/zenodo.4290100","12,356 mapped scars",CC BY 4.0
+Boundary,geoBoundaries IND ADM1/ADM2,vector,CC BY 2.5 IN
+Elevation and terrain,Copernicus GLO-30 DEM,30 m,Copernicus licence (free)
+Rainfall,"CHIRPS v2.0 annual, 1991-2020 mean",~5 km,Public domain
+Earthquakes,"USGS FDSN catalogue, M >= 4, 1970-2025","1,055 events, IDW",Public domain
+Faults,GEM Global Active Faults,vector,CC BY-SA 4.0
+Gravity,GGMplus gravity disturbance (Hirt et al. 2013),~200 m,Free for research
+Geology,GLiM (Hartmann & Moosdorf 2012),vector,Personal research use; not redistributed
+Soil,ISRIC SoilGrids 2.0 texture,250 m,CC BY 4.0
+Land cover,ESA WorldCover 2021,10 m,CC BY 4.0
+NDVI,Sentinel-2 L2A (Planetary Computer),"10 m, resampled",Copernicus licence (free)
+Roads,OpenStreetMap (Geofabrik India + Nepal),vector,ODbL
