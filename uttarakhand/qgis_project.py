@@ -13,11 +13,11 @@ import json
 import sys
 from pathlib import Path
 
-from qgis.core import (QgsApplication, QgsLayoutExporter, QgsMapLayerLegendUtils, QgsCoordinateReferenceSystem, QgsFillSymbol,
+from qgis.core import (QgsApplication, QgsCategorizedSymbolRenderer, QgsRendererCategory, QgsLayoutExporter, QgsMapLayerLegendUtils, QgsCoordinateReferenceSystem, QgsFillSymbol,
                        QgsHillshadeRenderer, QgsLayoutItemLabel, QgsLayoutItemLegend,
                        QgsLayoutItemMap, QgsLayoutItemPicture, QgsLayoutItemScaleBar,
                        QgsLayoutPoint, QgsLayoutSize, QgsMarkerSymbol, QgsPalettedRasterRenderer,
-                       QgsPrintLayout, QgsProject, QgsRasterLayer, QgsUnitTypes, QgsVectorLayer)
+                       QgsPrintLayout, QgsProject, QgsRasterLayer, QgsReferencedRectangle, QgsUnitTypes, QgsVectorLayer)
 from qgis.PyQt.QtGui import QColor, QFont
 
 STYLES = {
@@ -29,9 +29,60 @@ STYLES = {
                                                        "outline_color": "white", "size": "3"}),
     "dots": lambda: QgsMarkerSymbol.createSimple({"name": "circle", "color": "#9ca3af",
                                                   "outline_color": "#374151", "size": "1.6"}),
+    "isro23": lambda: QgsMarkerSymbol.createSimple({"name": "circle", "color": "#111827",
+                                                    "outline_style": "no", "size": "1.2"}),
+    "isro17": lambda: QgsMarkerSymbol.createSimple({"name": "circle", "color": "#7c3aed",
+                                                    "outline_style": "no", "size": "1.2"}),
+    "isro14": lambda: QgsMarkerSymbol.createSimple({"name": "circle", "color": "#1d4ed8",
+                                                    "outline_style": "no", "size": "1.2"}),
+    "chamoli": lambda: QgsMarkerSymbol.createSimple({"name": "square", "color": "#db2777",
+                                                     "outline_color": "white", "size": "1.8"}),
     "scars": lambda: QgsMarkerSymbol.createSimple({"name": "circle", "color": "#b91c1c",
                                                    "outline_style": "no", "size": "0.6"}),
 }
+
+
+GSI_ALIASES = {
+    "fid_gsi": "Row", "slide_no": "SLIDE NO", "state": "STATE", "district": "DISTRICT",
+    "toposheet": "TOPOSHEET NO", "slide_name": "SLIDE NAME", "road_location": "NH/SH LOCATION",
+    "latitude": "LATITUDE", "longitude": "LONGITUDE", "material": "MATERIAL INVOLVED",
+    "movement": "MOVEMENT TYPE", "movement_group": "Movement group (cleaned)", "history": "HISTORY",
+    "elev_m": "Elevation (m, GLO-30)", "slope_deg": "Slope (deg)", "road_dist_m": "Distance to road (m, OSM)",
+    "zone_fr_glc": "Zone: FR, GLC-trained", "zone_rf_glc": "Zone: RF, GLC-trained",
+    "zone_fr_isro": "Zone: FR, ISRO-trained", "zone_xgb_isro": "Zone: XGB, ISRO-trained",
+    "zone_fr_scar": "Zone: FR, Nepal-scar-trained", "duplicate_xy": "Same point as an earlier row",
+}
+GSI_MOVEMENT = {"Slide": "#dc2626", "Fall / topple": "#f59e0b", "Flow / spread": "#2563eb",
+                "Subsidence / creep": "#16a34a", "Mixed": "#7c3aed", "Other": "#6b7280",
+                "Not recorded": "#9ca3af"}
+
+
+def style_gsi(lyr):
+    """Colour by movement group; GSI's headers as aliases; every field in the hover tip."""
+    idx = lyr.fields().indexOf("movement_group")
+    present = set(lyr.uniqueValues(idx))
+    cats = []
+    for val, col in GSI_MOVEMENT.items():
+        if val not in present:
+            continue
+        sym = QgsMarkerSymbol.createSimple({"name": "circle", "color": col, "outline_color": "white",
+                                            "outline_width": "0.15", "size": "1.6"})
+        cats.append(QgsRendererCategory(val, sym, val))
+    lyr.setRenderer(QgsCategorizedSymbolRenderer("movement_group", cats))
+    for i, f in enumerate(lyr.fields()):
+        if f.name() in GSI_ALIASES:
+            lyr.setFieldAlias(i, GSI_ALIASES[f.name()])
+    rows = "".join(f"<tr><td><b>{a}</b></td><td>[% \"{n}\" %]</td></tr>"
+                   for n, a in GSI_ALIASES.items() if n != "fid_gsi")
+    lyr.setMapTipTemplate(f"<table>{rows}</table>")
+    lyr.setDisplayExpression('"slide_name" || \' (\' || "slide_no" || \')\'')
+    # attribute table: every column shown, in the GSI order
+    cfg = lyr.attributeTableConfig()
+    cols = cfg.columns()
+    for c in cols:
+        c.hidden = False
+    cfg.setColumns(cols)
+    lyr.setAttributeTableConfig(cfg)
 
 
 def paletted(layer, classes):
@@ -52,10 +103,13 @@ def main(spec_path):
         if not lyr.isValid():
             print("skip vector", v["name"])
             continue
-        lyr.renderer().setSymbol(STYLES[v["style"]]())
+        if v["style"] == "gsi":
+            style_gsi(lyr)
+        else:
+            lyr.renderer().setSymbol(STYLES[v["style"]]())
         proj.addMapLayer(lyr, False)
         node = g_vec.addLayer(lyr)
-        if v["style"] in ("dots", "scars"):
+        if v["style"] in ("dots", "scars", "isro17", "isro14", "chamoli", "gsi"):
             node.setItemVisibilityChecked(False)
 
     groups = {}
@@ -71,6 +125,8 @@ def main(spec_path):
         proj.addMapLayer(lyr, False)
         node = grp.addLayer(lyr)
         visible = r.get("visible", r["group"] == "Susceptibility")
+        if r["group"] == "Susceptibility, ISRO-trained":
+            visible = False
         node.setItemVisibilityChecked(bool(visible))
     if "17 factor classes" in groups:
         groups["17 factor classes"].setExpanded(False)
@@ -106,6 +162,9 @@ def main(spec_path):
         ext = bnd[0].extent()
         ext.scale(1.05)
         m.setExtent(ext)
+        # open the project zoomed to the state (a headless build saves no canvas extent)
+        proj.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(ext, bnd[0].crs()))
+        proj.viewSettings().setPresetFullExtent(QgsReferencedRectangle(ext, bnd[0].crs()))
     m.setFrameEnabled(True)
     m.grid().setEnabled(True)
     m.grid().setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
@@ -177,6 +236,36 @@ def main(spec_path):
     settings.dpi = 150
     res = QgsLayoutExporter(layout).exportToImage(str(png), settings)
     print("layout png", png, res == QgsLayoutExporter.Success)
+
+    # same project, opened on the ISRO-trained FR map with the ISRO landslides on top
+    root = proj.layerTreeRoot()
+    if root.findGroup("Susceptibility, ISRO-trained"):
+        for node in root.findLayers():
+            name = node.layer().name()
+            if node.parent().name() == "Susceptibility":
+                node.setItemVisibilityChecked(False)
+            if name == "FR zones, ISRO-trained (30 m)" or name.startswith("ISRO NRSC landslides"):
+                node.setItemVisibilityChecked(True)
+            if name.startswith("Landslides (GLC"):
+                node.setItemVisibilityChecked(False)
+        isro_out = str(Path(out).with_name("Uttarakhand_LSI_ISRO.qgz"))
+        print("wrote", isro_out, proj.write(isro_out))
+
+    # same project, opened on the GSI field-validated landslides over the main FR map
+    gsi = proj.mapLayersByName("GSI field-validated landslides (Bhusanket)")
+    if gsi:
+        for node in root.findLayers():
+            name = node.layer().name()
+            if name.startswith(("ISRO NRSC landslides", "Landslides (GLC")) or \
+                    node.parent().name() == "Susceptibility, ISRO-trained":
+                node.setItemVisibilityChecked(False)
+            if name in ("FR LSI zones (17 factors)", "GSI field-validated landslides (Bhusanket)"):
+                node.setItemVisibilityChecked(True)
+        node = root.findLayer(gsi[0].id())
+        node.parent().insertChildNode(0, node.clone())  # GSI points drawn on top
+        node.parent().removeChildNode(node)
+        gsi_out = str(Path(out).with_name("Uttarakhand_LSI_GSI.qgz"))
+        print("wrote", gsi_out, proj.write(gsi_out))
     return ok
 
 

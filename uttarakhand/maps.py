@@ -410,6 +410,25 @@ def export_styles(tag="primary") -> None:
         if p.exists():
             layers.append({"group": "Susceptibility variants", "name": name, "path": str(p),
                            "classes": zone_cls, "visible": False})
+    isro = paths.OUT / "isro_trained"
+    for name, f, vis in (("FR zones, ISRO-trained (30 m)", "LSI_zones_5.tif", True),
+                         ("Random Forest zones, ISRO-trained (240 m)", "rf_zones_240m.tif", False),
+                         ("XGBoost zones, ISRO-trained (240 m)", "xgb_zones_240m.tif", False),
+                         ("Logistic Regression zones, ISRO-trained (240 m)", "lr_zones_240m.tif", False)):
+        if (isro / f).exists():
+            layers.append({"group": "Susceptibility, ISRO-trained", "name": name, "path": str(isro / f),
+                           "classes": zone_cls, "visible": vis})
+    ext_gpkg = paths.INV_DIR / "external_inventories.gpkg"
+    ext_vectors = [
+        {"name": f"ISRO NRSC landslides {y}", "style": st,
+         "path": f"{ext_gpkg}|layername=landslides|subset=\"set\" = 'nrsc_{y}'"}
+        for y, st in (("2023", "isro23"), ("2017", "isro17"), ("2014", "isro14"))
+    ] + [{"name": "Chamoli 1999 earthquake landslides (IIT Roorkee)", "style": "chamoli",
+          "path": f"{ext_gpkg}|layername=landslides|subset=\"set\" = 'chamoli_1999'"}] if ext_gpkg.exists() else []
+    gsi_gpkg = paths.INV_DIR / "gsi_landslides.gpkg"  # python -m uttarakhand.gsi_layer
+    if gsi_gpkg.exists():
+        ext_vectors = [{"name": "GSI field-validated landslides (Bhusanket)", "style": "gsi",
+                        "path": f"{gsi_gpkg}|layername=gsi_landslides"}] + ext_vectors
     spec = {
         "project": str(paths.OUT / "Uttarakhand_LSI.qgz"),
         "crs": paths.CRS,
@@ -424,7 +443,7 @@ def export_styles(tag="primary") -> None:
             {"name": "Far-West Nepal mapped scars (external test)",
              "path": str(paths.INV_DIR / "FarWestNepal_validation.gpkg") + "|layername=landslides",
              "style": "scars"},
-        ],
+        ] + ext_vectors,
         "rasters": layers,
     }
     (paths.OUT / "qgis_spec.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
