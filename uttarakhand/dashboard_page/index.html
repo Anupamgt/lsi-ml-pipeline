@@ -1,0 +1,299 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.uk { --uk-navy: #1f3864; display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.uk h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; color: var(--color-fg); }
+.uk h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-sm); }
+.uk h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.uk p { margin: 0 0 var(--cds-gap-sm); line-height: 1.5; max-width: 72ch; }
+.uk-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.uk-lede { font-size: var(--cds-font-size-body); }
+.uk-num { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.uk-nav { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
+.uk-nav a { color: var(--color-fg-muted); text-decoration: none; border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 10px; }
+.uk-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+.uk-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.uk-tile .uk-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; display: block; margin: var(--cds-gap-xs) 0; }
+.uk-tile .uk-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.uk-findings { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+.uk-findings li { line-height: 1.5; max-width: 80ch; }
+.uk-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.uk-chart { position: relative; min-height: 260px; width: 100%; }
+.uk-chart svg { display: block; width: 100%; }
+.uk-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.uk-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+.uk-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-xs); }
+.uk-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.uk-tablewrap { overflow-x: auto; }
+.uk table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.uk th, .uk td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.uk th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); }
+.uk td.uk-r, .uk th.uk-r { text-align: right; }
+.uk-auc { border-radius: 4px; padding: 1px 6px; display: inline-block; min-width: 3.2em; text-align: center; }
+.uk-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-sm); }
+.uk-map figure { margin: 0; }
+.uk-map img { width: 100%; height: auto; display: block; border-radius: var(--cds-radius); background: #fff; }
+.uk-map figcaption { margin-top: var(--cds-gap-xs); }
+.uk-status { font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 1px 8px; border: 1px solid var(--color-border-line); }
+.uk-status[data-s="done"] { color: var(--color-ok); }
+.uk-status[data-s="pending"] { color: var(--color-warn); }
+.uk-status[data-s="next"] { color: var(--color-fg-muted); }
+.uk details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.uk details ul { line-height: 1.5; }
+.uk-failed { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+@media print { .uk-map figure[hidden] { display: block !important; break-before: page; } .uk-nav { display: none; } }
+</style>
+
+<div class="uk">
+  <header id="top">
+    <h1>Uttarakhand landslide susceptibility: 17-factor FR + ML</h1>
+    <p class="uk-lede">The Aizawl pipeline now runs for the whole state (53,418 km², 30 m). Trained on news-reported landslides it reaches a buffered LOOCV AUC of <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-rf" data-fmt="auc">—</span> (Random Forest; Aizawl <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=az-rf" data-fmt="auc">—</span>), but scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="nepal_ext" data-where="row_id=glc5-fr" data-fmt="auc">—</span> on 12,356 mapped landslide scars across the border, so the inventory, not the model, is now the limiting factor.</p>
+    <nav class="uk-nav" aria-label="Sections">
+      <a href="#findings">Key findings</a><a href="#maps">Maps</a><a href="#models">Model comparison</a><a href="#gsi">GSI validation</a><a href="#zones">Zones</a><a href="#why">Why the maps differ</a><a href="#aizawl">Aizawl vs Uttarakhand</a><a href="#fr">FR explorer</a><a href="#inventory">Inventory</a><a href="#progress">Progress</a><a href="#data">Data sources</a>
+    </nav>
+  </header>
+
+  <section class="uk-tiles" id="tiles" aria-label="Headline numbers">
+    <div class="uk-card uk-tile" id="tile-points">
+      <span class="uk-label">Training landslides (GLC, ≤ 5 km accuracy)</span>
+      <span class="uk-big" data-draw="calc" data-source="inv_primary" data-fmt="int">—</span>
+      <span class="uk-label">of <span data-draw="calc" data-source="inv_total" data-fmt="int">—</span> in the state inventory</span>
+    </div>
+    <div class="uk-card uk-tile" id="tile-fr">
+      <span class="uk-label">FR prediction AUC (held-out points)</span>
+      <span class="uk-big" data-draw="cell" data-source="metrics" data-field="pred" data-where="row_id=glc5-fr" data-fmt="auc">—</span>
+      <span class="uk-label">Aizawl <span data-draw="cell" data-source="metrics" data-field="pred" data-where="row_id=az-fr" data-fmt="auc">—</span></span>
+    </div>
+    <div class="uk-card uk-tile" id="tile-ml">
+      <span class="uk-label">RF buffered LOOCV AUC (1 km)</span>
+      <span class="uk-big" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-rf" data-fmt="auc">—</span>
+      <span class="uk-label">LR <span data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-lr" data-fmt="auc">—</span> · XGB <span data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-xgb" data-fmt="auc">—</span></span>
+    </div>
+    <div class="uk-card uk-tile" id="tile-ext">
+      <span class="uk-label">Same FR map on Nepal mapped scars</span>
+      <span class="uk-big" data-draw="cell" data-source="metrics" data-field="nepal_ext" data-where="row_id=glc5-fr" data-fmt="auc">—</span>
+      <span class="uk-label">0.5 = no better than random</span>
+    </div>
+    <div class="uk-card uk-tile" id="tile-scar">
+      <span class="uk-label">Scar-trained XGBoost, Nepal spatial CV</span>
+      <span class="uk-big" data-draw="cell" data-source="metrics" data-field="nepal_cv" data-where="row_id=scar-xgb" data-fmt="auc">—</span>
+      <span class="uk-label">5-fold, 5 km blocks</span>
+    </div>
+  </section>
+
+  <section id="findings" class="uk-card">
+    <h2>Key findings</h2>
+    <ol class="uk-findings">
+      <li><b>The replication works by the Aizawl yardstick.</b> FR success / prediction AUC <span class="uk-num" data-draw="cell" data-source="metrics" data-field="success" data-where="row_id=glc5-fr" data-fmt="auc">—</span> / <span class="uk-num" data-draw="cell" data-source="metrics" data-field="pred" data-where="row_id=glc5-fr" data-fmt="auc">—</span> (Aizawl <span class="uk-num" data-draw="cell" data-source="metrics" data-field="success" data-where="row_id=az-fr" data-fmt="auc">—</span> / <span class="uk-num" data-draw="cell" data-source="metrics" data-field="pred" data-where="row_id=az-fr" data-fmt="auc">—</span>); buffered LOOCV AUC RF <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-rf" data-fmt="auc">—</span>, LR <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-lr" data-fmt="auc">—</span>, XGBoost <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-xgb" data-fmt="auc">—</span>, with far more training points than Aizawl.</li>
+      <li><b>Those scores measure agreement with where landslides are reported, not where they happen.</b> The GLC points are news reports placed to within 1-5 km, so they sit on valley roads and towns. The FR map's Very high zone covers <span class="uk-num" data-draw="cell" data-source="zones" data-field="glc_model_area_pct" data-where="zone=Very high" data-fmt="pct">—</span> of the state and holds <span class="uk-num" data-draw="cell" data-source="zones" data-field="glc_model_glc_pct" data-where="zone=Very high" data-fmt="pct">—</span> of the GLC points, but only <span class="uk-num" data-draw="cell" data-source="zones" data-field="glc_model_nepal_scars_pct" data-where="zone=Very high" data-fmt="pct">—</span> of the mapped scars in Far-West Nepal.</li>
+      <li><b>The clearest symptom is slope.</b> Slope's GLC-trained FR weights separate the Nepal scars from their surroundings with AUC <span class="uk-num" data-draw="cell" data-source="nepal_diag" data-field="auc_glc_weights" data-where="factor=slope" data-fmt="auc">—</span> (they favour gentle slopes); weights learned from the scars give <span class="uk-num" data-draw="cell" data-source="nepal_diag" data-field="auc_scar_weights" data-where="factor=slope" data-fmt="auc">—</span>.</li>
+      <li><b>Dropping roads and land cover does not fix it</b> (physical factors only: Nepal AUC <span class="uk-num" data-draw="cell" data-source="metrics" data-field="nepal_ext" data-where="row_id=phys-fr" data-fmt="auc">—</span>), so the bias sits in the point locations themselves, not in the two settlement factors.</li>
+      <li><b>Trained on mapped scars, the same 17 factors give a physically sensible map.</b> Nepal spatial-block CV AUC FR <span class="uk-num" data-draw="cell" data-source="metrics" data-field="nepal_cv" data-where="row_id=scar-fr" data-fmt="auc">—</span> to XGBoost <span class="uk-num" data-draw="cell" data-source="metrics" data-field="nepal_cv" data-where="row_id=scar-xgb" data-fmt="auc">—</span>; steep Higher Himalaya high, Terai and Bhabar plains very low. Applied to Uttarakhand it scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="uk_glc5" data-where="row_id=scar-fr" data-fmt="auc">—</span> on the GLC points (logistic regression <span class="uk-num" data-draw="cell" data-source="metrics" data-field="uk_glc5" data-where="row_id=scar-lr" data-fmt="auc">—</span>): it ranks the reported sites above average without having seen them, though less sharply than maps fitted to those points.</li>
+      <li><b>Tested on Uttarakhand's own inventories, the news-trained maps fail on satellite-mapped landslides but do well on GSI's field-checked ones.</b> On 6,825 ISRO NRSC landslides the news-trained FR map scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="isro_mapped" data-where="row_id=glc5-fr" data-fmt="auc">—</span>; on 5,420 GSI landslides it scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="gsi_field" data-where="row_id=glc5-fr" data-fmt="auc">—</span>. Nearness to roads alone scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="gsi_field" data-where="row_id=base-road" data-fmt="auc">—</span> on GSI, so that success is the shared road bias (<a href="#gsi">GSI validation</a>).</li>
+    </ol>
+  </section>
+
+  <section id="maps" class="uk-card uk-map">
+    <h2>Maps</h2>
+    <div class="uk-row">
+      <select class="dash-select" id="map-pick" aria-label="Map">
+        <optgroup label="Susceptibility">
+          <option value="UK_Z01_FR_LSI_primary">Frequency Ratio (17 factors), GLC-trained</option>
+          <option value="UK_Z02_rf_primary">Random Forest, GLC-trained</option>
+          <option value="UK_Z03_lr_primary">Logistic Regression, GLC-trained</option>
+          <option value="UK_Z04_xgb_primary">XGBoost, GLC-trained</option>
+          <option value="UK_Z05_FR_phys_primary">FR, physical factors only</option>
+          <option value="UK_Z06_FR_scar_trained">FR, trained on mapped scars</option>
+          <option value="UK_Z07_XGB_scar_trained">XGBoost, trained on mapped scars</option>
+        </optgroup>
+        <optgroup label="Study area and validation">
+          <option value="UK_00_study_area">Study area and inventory</option>
+          <option value="UK_V01_nepal_external_primary">External test: Far-West Nepal scars</option>
+          <option value="UK_QGIS_layout">QGIS print layout (FR zones)</option>
+        </optgroup>
+        <optgroup label="17 conditioning factors">
+          <option value="UK_F01_rainfall">1 Rainfall</option><option value="UK_F02_earthquake">2 Earthquake</option>
+          <option value="UK_F03_slope">3 Slope</option><option value="UK_F04_altitude">4 Altitude</option>
+          <option value="UK_F05_drainage_dist">5 Distance to drainage</option><option value="UK_F06_tri">6 TRI</option>
+          <option value="UK_F07_geomorphology">7 Geomorphology</option><option value="UK_F08_geology">8 Geology</option>
+          <option value="UK_F09_soil">9 Soil</option><option value="UK_F10_gravity">10 Bouguer gravity</option>
+          <option value="UK_F11_faults_dist">11 Distance to faults</option><option value="UK_F12_sti">12 STI</option>
+          <option value="UK_F13_twi">13 TWI</option><option value="UK_F14_spi">14 SPI</option>
+          <option value="UK_F15_roads_dist">15 Distance to roads</option><option value="UK_F16_lulc">16 Land use / land cover</option>
+          <option value="UK_F17_ndvi">17 NDVI</option>
+        </optgroup>
+      </select>
+      <span class="uk-muted">Styled as the BTP-I maps; the QGIS project Uttarakhand_LSI.qgz holds the same layers.</span>
+    </div>
+    {{FIGURES}}
+  </section>
+
+  <section id="models" class="uk-card">
+    <h2>Model comparison (AUC)</h2>
+    <p class="uk-muted">Each column is a different test. Success and LOOCV reuse the training inventory; "Nepal scars" scores a map on 12,356 Google-Earth-mapped landslides it never saw; "Nepal CV" holds out whole 5 km blocks of those scars; "UK GLC" scores the scar-trained and ISRO-trained maps on the Uttarakhand news points; "ISRO mapped" scores each map on 6,825 ISRO NRSC landslides (for the ISRO-trained rows: trained on 2023, tested on 2014 and 2017); "GSI field" scores it on 5,420 GSI field-validated landslides no map was trained on. No-fit rows are single rules with nothing trained. Shading: red below 0.6, amber 0.6-0.75, green above.</p>
+    <div class="uk-tablewrap">
+      <table data-source="metrics" data-row-key="row_id" aria-label="AUC by model and test">
+        <thead><tr>
+          <th data-field="design">Training data</th><th data-field="model">Model</th>
+          <th class="uk-r" data-field="success">Success</th><th class="uk-r" data-field="pred">Prediction</th>
+          <th class="uk-r" data-field="loocv">Buffered LOOCV</th><th class="uk-r" data-field="nepal_ext">Nepal scars</th>
+          <th class="uk-r" data-field="nepal_cv">Nepal CV</th><th class="uk-r" data-field="uk_glc5">UK GLC ≤ 5 km</th>
+          <th class="uk-r" data-field="uk_glc_all">UK GLC all</th><th class="uk-r" data-field="isro_mapped">ISRO mapped</th>
+          <th class="uk-r" data-field="gsi_field">GSI field</th>
+        </tr></thead>
+        <tbody data-draw="metrics-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="gsi" class="uk-card">
+    <h2>Validation on GSI's field-validated landslides</h2>
+    <p class="uk-muted">5,420 landslides from the GSI Bhusanket inventory for Uttarakhand (public Excel download, 11 Dec 2026), each visited by GSI. No map was trained on them. AUC is each landslide against random cells of the state.</p>
+    <ol class="uk-findings">
+      <li><b>GSI's landslides follow the roads.</b> <span class="uk-num" data-draw="cell" data-source="road_proximity" data-field="within_250m_pct" data-where="inventory=GSI field-validated (Bhusanket)" data-fmt="pct">—</span> lie within 250 m of a road, against <span class="uk-num" data-draw="cell" data-source="road_proximity" data-field="within_250m_pct" data-where="inventory=Random cells in the state" data-fmt="pct">—</span> of random cells. 99% of the records name the highway they are on: GSI surveys landslides that affect roads.</li>
+      <li><b>So nearness to roads alone beats every map.</b> The no-fit near-road rule scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="gsi_field" data-where="row_id=base-road" data-fmt="auc">—</span>. The news-trained Random Forest, logistic regression and XGBoost score <span class="uk-num" data-draw="cell" data-source="metrics" data-field="gsi_field" data-where="row_id=glc5-rf" data-fmt="auc">—</span>, <span class="uk-num" data-draw="cell" data-source="metrics" data-field="gsi_field" data-where="row_id=glc5-lr" data-fmt="auc">—</span> and <span class="uk-num" data-draw="cell" data-source="metrics" data-field="gsi_field" data-where="row_id=glc5-xgb" data-fmt="auc">—</span>, because the news points share the same road bias (<span class="uk-num" data-draw="cell" data-source="road_proximity" data-field="within_250m_pct" data-where="inventory=GLC news points (≤ 5 km, training)" data-fmt="pct">—</span> within 250 m).</li>
+      <li><b>The ISRO-trained XGBoost is the one map that holds up on both ISRO and GSI landslides.</b> It scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="gsi_field" data-where="row_id=isro-xgb" data-fmt="auc">—</span> on GSI and <span class="uk-num" data-draw="cell" data-source="metrics" data-field="isro_mapped" data-where="row_id=isro-xgb" data-fmt="auc">—</span> on held-out ISRO years, while the news-trained XGBoost scores <span class="uk-num" data-draw="cell" data-source="metrics" data-field="isro_mapped" data-where="row_id=glc5-xgb" data-fmt="auc">—</span> on ISRO.</li>
+      <li><b>The scar-trained FR map catches the most GSI landslides in its top zones.</b> Its Very high zone holds <span class="uk-num" data-draw="cell" data-source="gsi_zones" data-field="very_high_pct" data-where="map=FR, Nepal-scar-trained" data-fmt="pct">—</span> of them and High or Very high <span class="uk-num" data-draw="cell" data-source="gsi_zones" data-field="high_or_very_high_pct" data-where="map=FR, Nepal-scar-trained" data-fmt="pct">—</span>, against <span class="uk-num" data-draw="cell" data-source="gsi_zones" data-field="very_high_pct" data-where="map=FR, GLC ≤ 5 km" data-fmt="pct">—</span> and <span class="uk-num" data-draw="cell" data-source="gsi_zones" data-field="high_or_very_high_pct" data-where="map=FR, GLC ≤ 5 km" data-fmt="pct">—</span> for the news-trained FR map.</li>
+      <li><b>Each Indian inventory records a different kind of landslide.</b> GSI the ones on highways, ISRO 2023 the Siwalik foothill belt (<span class="uk-num" data-draw="cell" data-source="road_proximity" data-field="within_250m_pct" data-where="inventory=ISRO NRSC 2023" data-fmt="pct">—</span> within 250 m of a road), the news points roads and towns. None is an unbiased sample of where slopes fail, so every AUC has to be read against the no-fit rules on the same inventory.</li>
+    </ol>
+    <div class="uk-grid2" style="margin-top:var(--cds-gap-md)">
+      <div id="road-share" data-embeddable>
+        <h3>Landslides within 250 m of a road</h3>
+        <div class="uk-legend"><span><i style="background:var(--cds-chart-muted)"></i>Random cells</span><span><i data-k="0"></i>GSI field-validated</span><span><i data-k="1"></i>Other inventories</span></div>
+        <div class="uk-chart" data-draw="road-chart" data-source="road_proximity" style="min-height:200px" role="img" aria-label="Share of each inventory within 250 m of a road"></div>
+      </div>
+      <div>
+        <h3>Distance to the nearest OpenStreetMap road</h3>
+        <div class="uk-tablewrap">
+          <table data-source="road_proximity" data-row-key="inventory" aria-label="Share of each inventory near roads">
+            <thead><tr><th data-field="inventory">Inventory</th><th class="uk-r" data-field="n">Points</th><th class="uk-r" data-field="within_100m_pct">≤ 100 m</th><th class="uk-r" data-field="within_250m_pct">≤ 250 m</th><th class="uk-r" data-field="within_1000m_pct">≤ 1 km</th></tr></thead>
+            <tbody data-draw="road-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="uk-muted" style="margin-top:var(--cds-gap-sm)">GSI's susceptibility map (NLSM) is on Bhusanket too, but its map service needs a login token, so the maps are compared on GSI's landslide points only. The GSI points are in the QGIS project Uttarakhand_LSI_GSI.qgz with every GSI field. GSI data is not redistributed.</p>
+  </section>
+
+  <section id="zones" class="uk-card">
+    <h2>Where each map puts the landslides</h2>
+    <div class="uk-row">
+      <select class="dash-select" id="zone-model" aria-label="Model">
+        <option value="glc_model">FR trained on GLC points</option>
+        <option value="scar_model">FR trained on Nepal mapped scars</option>
+      </select>
+      <span class="uk-muted">Share of state area, of Uttarakhand GLC points and of Far-West Nepal scars in each zone. Scar shares are in-sample for the scar-trained map.</span>
+    </div>
+    <div class="uk-legend"><span><i style="background:var(--cds-chart-muted)"></i>State area</span><span><i data-k="0"></i>GLC points</span><span><i data-k="1"></i>Nepal mapped scars</span></div>
+    <div class="uk-chart" data-draw="zones-chart" data-source="zones" role="img" aria-label="Grouped bars of area and landslide share by susceptibility zone"></div>
+  </section>
+
+  <section id="why" class="uk-grid2">
+    <div class="uk-card">
+      <h2>Why the maps differ: each factor on the Nepal scars</h2>
+      <p class="uk-muted">AUC of each factor's FR weight at the scars vs random cells of the mapping area. Below 0.5, the GLC-trained weights point the wrong way.</p>
+      <div class="uk-legend"><span><i data-k="0"></i>Weights from GLC points</span><span><i data-k="1"></i>Weights from mapped scars</span></div>
+      <div class="uk-chart" data-draw="diag-chart" data-source="nepal_diag" style="min-height:420px" role="img" aria-label="Per-factor AUC on Nepal scars for GLC-trained and scar-trained weights"></div>
+    </div>
+    <div class="uk-card">
+      <h2>What drives the scar-trained XGBoost</h2>
+      <p class="uk-muted">Gain importance of the 17 FR features.</p>
+      <div class="uk-chart" data-draw="imp-chart" data-source="importance" style="min-height:420px" role="img" aria-label="Feature importance of the scar-trained XGBoost"></div>
+    </div>
+  </section>
+
+  <section id="aizawl" class="uk-card">
+    <h2>Aizawl vs Uttarakhand: same method, two areas</h2>
+    <p class="uk-muted">Built from the saved results of both runs (<code>python -m uttarakhand.compare_aizawl</code>; full write-up in <code>results/uttarakhand/compare/comparison.md</code>). Aizawl: 22 points over 3,445 km². Uttarakhand: 79 points over 53,418 km².</p>
+    <figure class="uk-map" style="margin:0 0 var(--cds-gap-md)"><img src="/_blob/4e122c043f8a4c8ddeb340a27cd97db1" alt="Map: FR susceptibility zones for Aizawl and Uttarakhand side by side, with landslide points, north arrows and scale bars" loading="lazy"></figure>
+    <ol class="uk-findings">
+      <li><b>FR scores about the same in both areas; ML does better in Uttarakhand.</b> FR prediction AUC Aizawl <span class="uk-num" data-draw="cell" data-source="metrics" data-field="pred" data-where="row_id=az-fr" data-fmt="auc">—</span>, Uttarakhand <span class="uk-num" data-draw="cell" data-source="metrics" data-field="pred" data-where="row_id=glc5-fr" data-fmt="auc">—</span>. Buffered LOOCV, Random Forest <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=az-rf" data-fmt="auc">—</span> → <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-rf" data-fmt="auc">—</span>; logistic regression <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=az-lr" data-fmt="auc">—</span> → <span class="uk-num" data-draw="cell" data-source="metrics" data-field="loocv" data-where="row_id=glc5-lr" data-fmt="auc">—</span>. Uttarakhand has 3.6× more points, and none of its 17 factors is nearly constant.</li>
+      <li><b>In Aizawl, the Sikkim (Sonker) class bins leave seven factors with one class over ≥ 90% of the district.</b> These are earthquake, altitude, TRI, geology, roads, land cover and NDVI. Geology, TRI and roads score <span class="uk-num" data-draw="cell" data-source="compare_factors" data-field="aizawl_auc" data-where="factor=geology" data-fmt="auc">—</span> on their own, which is no skill. In Uttarakhand every factor has at least two classes over 5% of the area.</li>
+      <li><b>Both maps rank landslides in a similar way.</b> The Very high zone holds <span class="uk-num" data-draw="cell" data-source="compare_zones" data-field="aizawl_landslides_pct" data-where="zone=Very high" data-fmt="pct">—</span> of points in <span class="uk-num" data-draw="cell" data-source="compare_zones" data-field="aizawl_area_pct" data-where="zone=Very high" data-fmt="pct">—</span> of Aizawl's area. In Uttarakhand it holds <span class="uk-num" data-draw="cell" data-source="compare_zones" data-field="uttarakhand_landslides_pct" data-where="zone=Very high" data-fmt="pct">—</span> of points in <span class="uk-num" data-draw="cell" data-source="compare_zones" data-field="uttarakhand_area_pct" data-where="zone=Very high" data-fmt="pct">—</span> of the area.</li>
+      <li><b>The same reporting bias shows up through a different factor in each area.</b>
+        <ul>
+          <li><b>Aizawl:</b> <span class="uk-num" data-draw="cell" data-source="compare_bias" data-field="builtup_points_pct" data-where="study=Aizawl" data-fmt="pct">—</span> of points sit on built-up land, which covers <span class="uk-num" data-draw="cell" data-source="compare_bias" data-field="builtup_area_pct" data-where="study=Aizawl" data-fmt="pct">—</span> of the district. A no-fit "is it built-up?" rule scores <span class="uk-num" data-draw="cell" data-source="compare_bias" data-field="builtup_rule_auc" data-where="study=Aizawl" data-fmt="auc">—</span>, as high as the Random Forest.</li>
+          <li><b>Uttarakhand:</b> <span class="uk-num" data-draw="cell" data-source="compare_bias" data-field="road_class_points_pct" data-where="study=Uttarakhand" data-fmt="pct">—</span> of points lie within 250 m of a road, a zone covering <span class="uk-num" data-draw="cell" data-source="compare_bias" data-field="road_class_area_pct" data-where="study=Uttarakhand" data-fmt="pct">—</span> of the state. A no-fit "near a road?" rule scores <span class="uk-num" data-draw="cell" data-source="compare_bias" data-field="road_rule_auc" data-where="study=Uttarakhand" data-fmt="auc">—</span>.</li>
+          <li>In both areas, the headline AUC measures where landslides get reported more than where slopes fail.</li>
+        </ul></li>
+      <li><b>Slope points in opposite directions in the two areas.</b> In Aizawl, FR peaks at the steepest occupied class. In Uttarakhand, FR is above 1 only below 25°, which fits reports from valley roads. Factor rankings barely agree between the two areas (Spearman 0.13).</li>
+    </ol>
+    <div class="uk-grid2" style="margin-top:var(--cds-gap-md)">
+      <div>
+        <h3>Each factor on its own (AUC, 0.5 = no skill)</h3>
+        <div class="uk-tablewrap">
+          <table data-source="compare_factors" data-row-key="factor" aria-label="Single-factor AUC in Aizawl and Uttarakhand">
+            <thead><tr><th data-field="name">Factor</th><th class="uk-r" data-field="aizawl_auc">Aizawl</th><th class="uk-r" data-field="uttarakhand_auc">Uttarakhand</th><th class="uk-r" data-field="aizawl_largest_class_pct">Largest Aizawl class, % of area</th><th class="uk-r" data-field="uttarakhand_largest_class_pct">Largest Uttarakhand class, % of area</th></tr></thead>
+            <tbody data-draw="compare-factor-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <figure class="uk-map" style="margin:0"><img src="/_blob/82e9aea8d8863048ee5ca7a469a29008" alt="Chart: single-factor AUC per factor, Aizawl circles and Uttarakhand diamonds" loading="lazy"></figure>
+    </div>
+    <div class="uk-grid2" style="margin-top:var(--cds-gap-md)">
+      <figure class="uk-map" style="margin:0"><img src="/_blob/05b6215654661a5e128b8a747cbfd477" alt="Chart: FR by class for slope, land cover, roads, drainage, NDVI and rainfall in both areas" loading="lazy"></figure>
+      <figure class="uk-map" style="margin:0"><img src="/_blob/a39dbb8d49b65299b5bf30bd26dd5904" alt="Chart: cumulative share of landslide points against cumulative share of area, by zone, for both areas" loading="lazy"></figure>
+    </div>
+    <p class="uk-muted" style="margin-top:var(--cds-gap-sm)">How the per-factor AUCs were computed: from each area's FR class table, ranking classes by FR fitted on the training points. They are in-sample, so a little optimistic, but computed the same way in both areas. Aizawl's slope and drainage classes carry Sonker labels but were stretched to the local value range, so their degrees and metres differ from Uttarakhand's.</p>
+  </section>
+
+  <section id="fr" class="uk-card">
+    <h2>Frequency Ratio by factor class</h2>
+    <div class="uk-row">
+      <select class="dash-select" data-draw="fr-pick" aria-label="Factor" data-source="fr_table"></select>
+      <span class="uk-muted">FR &gt; 1: more landslides than the class's share of area. Bars compare the two training inventories.</span>
+    </div>
+    <div class="uk-legend"><span><i data-k="0"></i>FR from GLC points</span><span><i data-k="1"></i>FR from Nepal mapped scars</span></div>
+    <div class="uk-chart" data-draw="fr-chart" data-source="fr_table" role="img" aria-label="Frequency ratio by class for the selected factor"></div>
+    <div class="uk-tablewrap">
+      <table data-source="fr_table" data-row-key="key" aria-label="FR table for the selected factor">
+        <thead><tr><th data-field="label">Class</th><th class="uk-r" data-field="area_pct">State area %</th><th class="uk-r" data-field="N_i_train">GLC train pts</th><th class="uk-r" data-field="FR">FR (GLC)</th><th class="uk-r" data-field="FRn">FRn (GLC)</th><th class="uk-r" data-field="N_scars">Nepal scars</th><th class="uk-r" data-field="FR_scars">FR (scars)</th></tr></thead>
+        <tbody data-draw="fr-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="inventory" class="uk-grid2">
+    <div class="uk-card">
+      <h2>Inventory: location accuracy</h2>
+      <p class="uk-muted">NASA Global Landslide Catalog records inside the state after 250 m de-duplication (plus one OpenStreetMap feature). Only ≤ 5 km records train the primary models; "all" is a sensitivity run.</p>
+      <div class="uk-legend"><span><i data-k="0"></i>Used (≤ 5 km)</span><span><i style="background:var(--cds-chart-muted)"></i>Sensitivity run only</span></div>
+      <div class="uk-chart" data-draw="inv-chart" data-source="inventory" style="min-height:220px" role="img" aria-label="Landslide records by location accuracy"></div>
+    </div>
+    <div class="uk-card" id="progress">
+      <h2>Progress</h2>
+      <div class="uk-tablewrap">
+        <table data-source="progress" data-row-key="step" aria-label="Pipeline progress">
+          <thead><tr><th data-field="step">#</th><th data-field="stage">Stage</th><th data-field="detail">What</th><th data-field="status">Status</th></tr></thead>
+          <tbody data-draw="progress-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="data" class="uk-card">
+    <h2>Data sources</h2>
+    <div class="uk-tablewrap">
+      <table data-source="data_sources" data-row-key="layer" aria-label="Data sources">
+        <thead><tr><th data-field="layer">Layer</th><th data-field="source">Source</th><th data-field="resolution">Resolution</th><th data-field="licence">Licence</th></tr></thead>
+        <tbody data-draw="source-rows"></tbody>
+      </table>
+    </div>
+    <details>
+      <summary>Method notes and caveats</summary>
+      <ul>
+        <li>Grid: EPSG:32644 (UTM 44N), 30 m; FR LSI at 30 m, ML maps on a 240 m lattice with quantile zones; FR zones are 5 Fisher-Jenks classes.</li>
+        <li>FR = (N<sub>i</sub>/N)/(A<sub>i</sub>/A) from 70 % of the points; FRn = FR / max FR in the factor; LSI = Σ FRn over 17 factors, as in Aizawl.</li>
+        <li>ML (unchanged lsi_pipeline): RF, LR and XGBoost on per-class FR features, 1:1 pseudo-absences ≥ 500 m from landslides, LOOCV with a 1 km exclusion buffer.</li>
+        <li>Class breaks follow Aizawl where they fit; altitude, faults and roads were widened for Himalayan ranges (all breaks in class_scheme.json).</li>
+        <li>GEM fault traces are sparse here (median distance ~60 km), so the fault factor carries little signal.</li>
+        <li>NDVI is a Nov-Feb Sentinel-2 median (Aizawl's dry season), which here is winter: 27% of the grid had no clear pixel (snow, terrain shadow). Snow, ice, barren land and ground above 4,500 m (22% of the grid) were set to NDVI 0; the other 5% took the nearest observed value. One tile had only orbit-edge slivers and was topped up with full scenes. A pre-monsoon (Mar-May 2021) composite is being built now; its status and expected finish are in Progress. If it has fewer gaps, the maps and validation will be rerun with it.</li>
+        <li>WorldCover under-counts terrace agriculture; soil is SoilGrids texture (the NBSS map is not open).</li>
+        <li>Classes absent from the Nepal mapping area (e.g. altitude above 4,500 m, snow and ice) get FR 0 in the scar-trained map: treat its far north as extrapolation.</li>
+        <li>GLiM geology is licensed for personal research use only; derived rasters are not redistributed or committed.</li>
+        <li>Inventories used for validation: ISRO NRSC 2014/2017/2023 (Bhuvan), GSI Bhusanket field inventory, 1999 Chamoli earthquake polygons. Not usable: GSI NLSM susceptibility map and Bhukosh polygons (login or token), NERC Bhagirathi-Bhilangna 2011-2025 (embargoed to 2028), UGLC (no Indian source), NASA COOLR services (offline).</li>
+      </ul>
+    </details>
+  </section>
+</div>
+<script src="app.js"></script>

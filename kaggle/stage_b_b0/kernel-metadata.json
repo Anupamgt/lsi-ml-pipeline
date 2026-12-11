@@ -1,0 +1,17 @@
+{
+  "id": "anupamsharma2006/lsi-stage-b-b0-kernel",
+  "title": "lsi-stage-b-b0-kernel",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": ["gpu"],
+  "dataset_sources": ["anupamsharma2006/lsi-stage-b-b0"],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}

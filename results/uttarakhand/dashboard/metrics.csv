@@ -1,0 +1,18 @@
+row_id,study,design,model,n_train_points,success,pred,loocv,nepal_ext,nepal_cv,uk_glc5,uk_glc_all
+az-fr,Aizawl,"Aizawl, 22 points",FR,15,0.938,0.792,,,,,
+az-rf,Aizawl,"Aizawl, 22 points",RF,22,,,0.834,,,,
+az-lr,Aizawl,"Aizawl, 22 points",LR,22,,,0.771,,,,
+az-xgb,Aizawl,"Aizawl, 22 points",XGB,22,,,0.734,,,,
+glc5-fr,Uttarakhand,GLC points ≤ 5 km,FR,58,0.915,0.823,,0.476,,,
+glc5-rf,Uttarakhand,GLC points ≤ 5 km,RF,79,,,0.896,0.586,,,
+glc5-lr,Uttarakhand,GLC points ≤ 5 km,LR,79,,,0.899,0.574,,,
+glc5-xgb,Uttarakhand,GLC points ≤ 5 km,XGB,79,,,0.869,0.579,,,
+glcall-fr,Uttarakhand,"GLC points, all",FR,131,0.853,0.812,,0.549,,,
+glcall-rf,Uttarakhand,"GLC points, all",RF,187,,,0.848,0.602,,,
+glcall-lr,Uttarakhand,"GLC points, all",LR,187,,,0.854,0.57,,,
+glcall-xgb,Uttarakhand,"GLC points, all",XGB,187,,,0.809,0.604,,,
+phys-fr,Uttarakhand,"GLC ≤ 5 km, physical factors only",FR,58,0.878,0.725,,0.459,,,
+scar-fr,Uttarakhand,Nepal mapped scars → Uttarakhand,FR,12356,,,,,0.694,0.65,0.657
+scar-rf,Uttarakhand,Nepal mapped scars → Uttarakhand,RF,12356,,,,,0.723,0.498,0.53
+scar-lr,Uttarakhand,Nepal mapped scars → Uttarakhand,LR,12356,,,,,0.706,0.648,0.644
+scar-xgb,Uttarakhand,Nepal mapped scars → Uttarakhand,XGB,12356,,,,,0.727,0.553,0.57

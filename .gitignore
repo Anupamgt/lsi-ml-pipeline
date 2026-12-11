@@ -22,6 +22,18 @@ env/
 outputs*/
 outputs_real/
 
+# Phase 0 / Stage A summaries only (GeoTIFFs stay ignored via *.tif).
+# Do not un-ignore nested dirs — that would make cache/tiles/png/jsonl/log trackable.
+!outputs_vlm/
+!outputs_vlm/*.md
+!outputs_vlm/*.json
+outputs_vlm/cache/
+outputs_vlm/tiles/
+outputs_vlm/**/*.jsonl
+outputs_vlm/**/*.log
+outputs_vlm/**/*.png
+
+
 # Curated committed results (metrics, plots, classified maps) — allow results/
 # but still ignore heavy pickles inside results/
 !results/
@@ -58,6 +70,10 @@ outputs_real/
 results/**/*.pkl
 results/**/*.joblib
 
+# ─── Secrets (never commit) ──────────────────────────────────────────────────
+.env
+.env.*
+
 # ─── OS / editor ─────────────────────────────────────────────────────────────
 .DS_Store
 .DS_Store?
@@ -75,3 +91,6 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Uttarakhand ML runs: the 240 m grid score tables are 24-32 MB each (regenerate via uttarakhand/run_all.sh)
+results/uttarakhand_*/susceptibility_*.csv

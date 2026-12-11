@@ -1,0 +1,14 @@
+{
+  "factor_auc_spearman": 0.133,
+  "aizawl_degenerate_factors": [
+    "earthquake",
+    "altitude",
+    "tri",
+    "geology",
+    "roads_dist",
+    "lulc",
+    "ndvi"
+  ],
+  "uttarakhand_degenerate_factors": [],
+  "clean_benchmark_available": true
+}

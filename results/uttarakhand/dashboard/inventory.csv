@@ -1,0 +1,8 @@
+source,accuracy,n,in_primary
+nasa_glc,≤ 1 km,28,True
+osm_lines,≤ 1 km,1,True
+nasa_glc,1-5 km,50,True
+nasa_glc,5-10 km,24,False
+nasa_glc,10-25 km,36,False
+nasa_glc,> 25 km,34,False
+nasa_glc,unknown,14,False

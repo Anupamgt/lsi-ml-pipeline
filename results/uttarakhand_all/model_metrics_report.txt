@@ -1,0 +1,58 @@
+┌────────────────────────────────────────────────────┐
+│ LSI ML PIPELINE — MODEL METRICS REPORT             │
+│ Study area       : uttarakhand_all                 │
+│ Active features   : 17                             │
+│ LOOCV buffer      : 1000 m                         │
+│ Stratified K-Fold : 5 folds                        │
+│ Feature list: 17 cols (see feature_selection.txt)  │
+│ feature_selection=none                             │
+│ pu_bagging=False                                   │
+├────────────────────────────────────────────────────┤
+│ RANDOM FOREST (PRIMARY MODEL)                      │
+├────────────────────────────────────────────────────┤
+│ LOOCV AUC  (buffered, r=1km) : 0.8483              │
+│ 5-Fold CV AUC (mean ± std)     : 0.8562 ± 0.0498   │
+│   Per-fold  : 0.899  0.827  0.792  0.851  0.912    │
+│                                                    │
+│ Full-Dataset Metrics (training fit — not for citation):│
+│   Accuracy  : 0.9973                               │
+│   Precision : 0.9947                               │
+│   Recall    : 1.0000                               │
+│   F1-Score  : 0.9973                               │
+│   ROC-AUC   : 1.0000                               │
+│   Confusion Matrix (TN  FP / FN  TP):              │
+│   [[ 186     1]                                    │
+│    [   0   187]]                                   │
+├────────────────────────────────────────────────────┤
+│ LOGISTIC REGRESSION (BASELINE MODEL)               │
+├────────────────────────────────────────────────────┤
+│ LOOCV AUC  (buffered, r=1km) : 0.8540              │
+│ 5-Fold CV AUC (mean ± std)     : 0.8517 ± 0.0581   │
+│   Per-fold  : 0.890  0.805  0.777  0.874  0.912    │
+│                                                    │
+│ Full-Dataset Metrics (training fit — not for citation):│
+│   Accuracy  : 0.7995                               │
+│   Precision : 0.8146                               │
+│   Recall    : 0.7754                               │
+│   F1-Score  : 0.7945                               │
+│   ROC-AUC   : 0.8840                               │
+│   Confusion Matrix (TN  FP / FN  TP):              │
+│   [[ 154    33]                                    │
+│    [  42   145]]                                   │
+├────────────────────────────────────────────────────┤
+│ XGBOOST (NHESS UPGRADE)                            │
+├────────────────────────────────────────────────────┤
+│ LOOCV AUC  (buffered, r=1km) : 0.8087              │
+│ 5-Fold CV AUC (mean ± std)     : 0.8262 ± 0.0489   │
+│   Per-fold  : 0.841  0.778  0.772  0.857  0.882    │
+│                                                    │
+│ Full-Dataset Metrics (training fit — not for citation):│
+│   Accuracy  : 0.9947                               │
+│   Precision : 0.9947                               │
+│   Recall    : 0.9947                               │
+│   F1-Score  : 0.9947                               │
+│   ROC-AUC   : 1.0000                               │
+│   Confusion Matrix (TN  FP / FN  TP):              │
+│   [[ 186     1]                                    │
+│    [   1   186]]                                   │
+└────────────────────────────────────────────────────┘

@@ -1,0 +1,137 @@
+[
+  {
+    "band": "elevation_m",
+    "reference": "elevation_m",
+    "method": "pearson",
+    "n": 94243,
+    "ref_unique": 93987,
+    "value": 0.9992587623836298,
+    "spearman": 0.9991502450847262,
+    "status": "ok"
+  },
+  {
+    "band": "slope_deg",
+    "reference": "slope_dem_deg",
+    "method": "pearson",
+    "n": 94243,
+    "ref_unique": 94020,
+    "value": 0.723637061213766,
+    "spearman": 0.7458079127344333,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "rainfall_mm",
+    "reference": "rainfall_mm",
+    "method": "pearson",
+    "n": 94247,
+    "ref_unique": 92865,
+    "value": 0.9988524813276058,
+    "spearman": 0.9990081691213771,
+    "status": "ok"
+  },
+  {
+    "band": "tri",
+    "reference": "tri_class",
+    "method": "spearman",
+    "n": 94116,
+    "ref_unique": 4,
+    "value": 0.012603722836496068,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "twi",
+    "reference": "twi_class",
+    "method": "spearman",
+    "n": 94116,
+    "ref_unique": 5,
+    "value": 0.36364795540746997,
+    "status": "ok"
+  },
+  {
+    "band": "spi",
+    "reference": "spi_class",
+    "method": "spearman",
+    "n": 94116,
+    "ref_unique": 4,
+    "value": 0.2937774241776456,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "sti",
+    "reference": "sti_class",
+    "method": "spearman",
+    "n": 94116,
+    "ref_unique": 5,
+    "value": 0.46678265211368153,
+    "status": "ok"
+  },
+  {
+    "band": "dist_drainage_m",
+    "reference": "drainage_dist_class",
+    "method": "spearman",
+    "n": 94247,
+    "ref_unique": 5,
+    "value": 0.8932272950300204,
+    "status": "ok"
+  },
+  {
+    "band": "dist_faults_m",
+    "reference": "faults_dist_class",
+    "method": "spearman",
+    "n": 94116,
+    "ref_unique": 5,
+    "value": 0.1841322392777822,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "dist_roads_m",
+    "reference": "roads_dist_class",
+    "method": "spearman",
+    "n": 94073,
+    "ref_unique": 1,
+    "value": NaN,
+    "status": "undefined (constant band)"
+  },
+  {
+    "band": "eq_density",
+    "reference": "earthquake_class",
+    "method": "spearman",
+    "n": 94070,
+    "ref_unique": 3,
+    "value": -0.08615152232732504,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "ndvi",
+    "reference": "ndvi_class",
+    "method": "spearman",
+    "n": 94150,
+    "ref_unique": 4,
+    "value": 0.11584795659192416,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "soil_clay_pct",
+    "reference": "soil_class",
+    "method": "spearman",
+    "n": 93830,
+    "ref_unique": 3,
+    "value": -0.25351425623181434,
+    "status": "below bar (check)"
+  },
+  {
+    "band": "geology_glim_class",
+    "reference": "geology_class",
+    "method": "cramers_v",
+    "status": "missing"
+  },
+  {
+    "band": "lulc_frac_built",
+    "reference": "lulc_class",
+    "method": "auc_built",
+    "n": 94247,
+    "ref_unique": 5,
+    "value": 0.7075535517718204,
+    "status": "below bar (check)"
+  }
+]

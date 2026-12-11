@@ -1,0 +1,35 @@
+{
+  "inventory": "all",
+  "factors": [
+    "rainfall",
+    "earthquake",
+    "slope",
+    "altitude",
+    "drainage_dist",
+    "tri",
+    "geomorphology",
+    "geology",
+    "soil",
+    "gravity",
+    "faults_dist",
+    "sti",
+    "twi",
+    "spi",
+    "roads_dist",
+    "lulc",
+    "ndvi"
+  ],
+  "n_landslides": 187,
+  "n_train": 131,
+  "n_test": 56,
+  "jenks_breaks": [
+    8.526104927062988,
+    9.526981353759766,
+    10.422368049621582,
+    11.434638977050781
+  ],
+  "auc_success_train": 0.8533566564885496,
+  "auc_prediction_test": 0.8124718214285714,
+  "auc_external_nepal": 0.5489548559404338,
+  "n_nepal_landslides": 12356
+}

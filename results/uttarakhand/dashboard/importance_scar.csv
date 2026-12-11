@@ -1,0 +1,18 @@
+factor,factor_title,xgb,rf
+tri,Terrain ruggedness index (TRI),0.2484,0.126
+slope,Slope,0.1757,0.1221
+ndvi,NDVI (Sentinel-2 dry season),0.1204,0.0583
+lulc,Land use / land cover (WorldCover),0.0689,0.0518
+gravity,Simple Bouguer gravity anomaly,0.0471,0.0432
+roads_dist,Distance to roads (OSM),0.0451,0.0853
+altitude,Altitude,0.0355,0.0393
+rainfall,Rainfall (CHIRPS 1991-2020 mean annual),0.0338,0.0571
+faults_dist,Distance to faults (GEM),0.0335,0.0147
+sti,Sediment transport index (STI),0.0309,0.0506
+earthquake,"Earthquake magnitude (IDW, USGS M>=4)",0.0273,0.0651
+spi,Stream power index (SPI),0.0273,0.0464
+geology,Geology (GLiM lithology),0.0238,0.0353
+drainage_dist,Distance to drainages,0.0235,0.0631
+twi,Topographic wetness index (TWI),0.0235,0.0503
+geomorphology,Geomorphology (geomorphons),0.0181,0.065
+soil,Soil texture (SoilGrids),0.0173,0.0264

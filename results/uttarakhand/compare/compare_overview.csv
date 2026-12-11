@@ -1,0 +1,10 @@
+item,aizawl,uttarakhand
+Area (km²),"3,445","53,418"
+Projection,EPSG:32646,EPSG:32644
+FR grid,30 m,30 m (ML on 240 m)
+Landslide points used,22,79
+Train / test split,15 / 7,58 / 21
+Points located to ≤ 1 km,6,29
+"Point density (per 1,000 km²)",6.4,1.5
+Class scheme,"Sonker (Sikkim) bins, reused",Quantiles or fixed bins set for the state
+External check,none,"12,356 mapped landslides, Far-West Nepal"
