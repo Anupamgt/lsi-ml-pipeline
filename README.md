@@ -1,10 +1,45 @@
 # Predictive Geospatial & Machine Learning Modeling for Landslide Susceptibility Index (LSI)
-### IIT Patna B.Tech Research Project | Aizawl, Mizoram, India
+### IIT Patna B.Tech Research Project | Aizawl (Mizoram) and Uttarakhand, India
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.3+-orange.svg)](https://scikit-learn.org/)
 [![QGIS](https://img.shields.io/badge/QGIS-3.30+-green.svg)](https://qgis.org/)
+
+---
+
+## The project at a glance
+
+One method, a 17-factor Frequency Ratio (FR) model plus Random Forest, Logistic Regression and XGBoost with buffered spatial cross-validation, applied to two study areas, with a vision-language extension under way.
+
+| Part | What it is | Start here |
+|---|---|---|
+| **Aizawl, Mizoram** | The original study: 17-factor FR and ML on 22 landslides in Aizawl district | This README, sections 1-9 |
+| **Uttarakhand** | The same pipeline for the whole state (53,418 km²), checked against ISRO, GSI and Nepal inventories and retrained on ISRO's mapped landslides | [`results/uttarakhand/PROJECT_SUMMARY.md`](results/uttarakhand/PROJECT_SUMMARY.md), [`uttarakhand/README.md`](uttarakhand/README.md) |
+| **Vision-language extension** | Satellite-image models that complement FR/ML; Aizawl is held out as the test set | Section 12, [`VLM_KICKOFF.md`](VLM_KICKOFF.md), [`docs/`](docs/) |
+
+### Repository layout
+
+```
+lsi_pipeline/        ML pipeline (RF / LR / XGBoost, buffered LOOCV, susceptibility grid)
+lsi_vlm/             Vision-language extension (Stage A zero-shot, Stage B)
+uttarakhand/         Uttarakhand replication: factors, FR, ML, validation, maps, QGIS, dashboard
+configs/             YAML run configs per study area and VLM stage
+data/                Aizawl training table, prediction grid and FR tables
+final_maps/          Aizawl rasters, vectors and the BTP QGIS project
+results/             Committed results
+  aizawl_17fr/         Aizawl 17-factor ML metrics and plots
+  uttarakhand/         Uttarakhand FR, comparison with Aizawl, figures, dashboard tables, PROJECT_SUMMARY.md
+  uttarakhand_primary/ Uttarakhand ML run, GLC points within 5 km
+  uttarakhand_all/     Uttarakhand ML run, all GLC points
+outputs_vlm/         VLM result summaries (large outputs are not committed)
+kaggle/              Kaggle notebooks for the VLM stages
+docs/                Design notes and caveats
+tests/               pytest suite
+*.py (root)          Entry points: extract_training_data, run_pipeline, run_stage_a, rebuild_roads_distance, generate_sample_data
+```
+
+Raw downloads (DEM tiles for Uttarakhand, Sentinel-2, OSM, external inventories) live outside the repo and are rebuilt by the scripts. ISRO, GSI and GLiM data are used under licences that do not allow redistribution, so only summaries are committed.
 
 ---
 

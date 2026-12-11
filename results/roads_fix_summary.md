@@ -19,11 +19,10 @@ was correct (2,723 km of motorable roads in the district, matching the raw extra
 | Class raster | 1 class (all cells = 1) | Sonker 1000 m classes (below) |
 | Script | interactive QGIS | `rebuild_roads_distance.py` (reproducible) |
 
-Old outputs are kept with an `_OLD` suffix:
-- `S17_15_Distance_roads_classes_OLD.tif`
-- `data/fr_class_table_17factor_OLD.csv`, `data/fr_results_17factor_OLD.json`
-- `data/landslide_training_data_OLD.csv`, `data/aizawl_grid_OLD.csv`
-- `results/aizawl_17fr_OLD/`
+The original roads class raster is kept as `final_maps/sonker_17/S17_15_Distance_roads_classes_OLD.tif`
+(`rebuild_roads_distance.py` reads it). The pre-fix tables and ML results
+(`data/*_OLD.*`, `results/aizawl_17fr_OLD/`) were removed from the tree on 2026-12-11;
+they remain in git history: `git show 008d8e0:data/fr_results_17factor_OLD.json`.
 
 ### Distance distribution (district cells)
 

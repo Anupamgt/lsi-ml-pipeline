@@ -1,0 +1,18 @@
+# Text files are stored with LF; shell scripts always check out with LF
+* text=auto
+*.sh text eol=lf
+
+# Binary data
+*.tif binary
+*.tiff binary
+*.png binary
+*.jpg binary
+*.gpkg binary
+*.shp binary
+*.shx binary
+*.dbf binary
+*.qgz binary
+*.npz binary
+*.npy binary
+*.xlsx binary
+*.pdf binary
