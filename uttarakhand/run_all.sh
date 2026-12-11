@@ -35,6 +35,9 @@ done
 step "scar-trained variant"
 python -m uttarakhand.scar_transfer
 
+step "ISRO-trained variant (needs validation/external_inventories.gpkg)"
+python -m uttarakhand.isro_trained
+
 step "maps"
 python -m uttarakhand.maps
 
