@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import os
 import json
 import subprocess
 from pathlib import Path
@@ -95,7 +96,7 @@ NDVI_NONVEG_ELEV_M = 4500.0
 
 
 def ndvi() -> None:
-    """Sentinel-2 Nov-Feb median NDVI with its winter gaps filled.
+    """Sentinel-2 median NDVI with its gaps filled (Nov-Feb, or ``LSI_NDVI_SEASON``).
 
     The dry-season window used for Aizawl falls in the Himalayan winter here: the L2A scene
     classification masks snow and the long terrain shadows, leaving ~37 % of the state
@@ -105,10 +106,17 @@ def ndvi() -> None:
     filled (1 = non-vegetated rule, 2 = nearest valid).
     """
     out = C / "ndvi.tif"
-    # ndvi_patch.py's median adds full scenes for tiles the builder only saw as slivers
-    src = paths.WORK / "ndvi_median_90m.tif"
-    if not src.exists():
-        src = B4 / "b4_ndvi_90m.tif"
+    season = os.environ.get("LSI_NDVI_SEASON", "")
+    if season:
+        # ndvi_season.py: per-tile full-scene median for another window (e.g. premonsoon)
+        src = paths.WORK / f"ndvi_median_90m_{season}.tif"
+        if not src.exists():
+            raise SystemExit(f"LSI_NDVI_SEASON={season} but {src} is missing; run uttarakhand.ndvi_season")
+    else:
+        # ndvi_patch.py's median adds full scenes for tiles the builder only saw as slivers
+        src = paths.WORK / "ndvi_median_90m.tif"
+        if not src.exists():
+            src = B4 / "b4_ndvi_90m.tif"
     lulc90 = paths.WORK / "lulc_90m.tif"
     if out.exists() or not src.exists() or not lulc90.exists():
         return

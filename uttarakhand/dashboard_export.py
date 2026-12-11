@@ -31,7 +31,25 @@ def _aizawl_loocv() -> dict:
     return dict(zip(["rf", "lr", "xgb"], vals))
 
 
-CHECKS = ["success", "pred", "loocv", "nepal_ext", "nepal_cv", "uk_glc5", "uk_glc_all"]
+CHECKS = ["success", "pred", "loocv", "nepal_ext", "nepal_cv", "uk_glc5", "uk_glc_all", "isro_mapped", "gsi_field"]
+
+# validate_external.py map names -> metrics row ids
+VALIDATION_ROWS = {
+    "FR, GLC ≤ 5 km": "glc5-fr", "FR, GLC all points": "glcall-fr", "FR, physical factors only": "phys-fr",
+    "RF, GLC ≤ 5 km": "glc5-rf", "LR, GLC ≤ 5 km": "glc5-lr", "XGB, GLC ≤ 5 km": "glc5-xgb",
+    "FR, Nepal-scar-trained": "scar-fr", "RF, Nepal-scar-trained": "scar-rf",
+    "LR, Nepal-scar-trained": "scar-lr", "XGB, Nepal-scar-trained": "scar-xgb",
+    "FR, ISRO-trained": "isro-fr", "RF, ISRO-trained": "isro-rf", "XGB, ISRO-trained": "isro-xgb",
+    "No fit: nearness to roads": "base-road", "No fit: built-up land": "base-builtup", "No fit: slope": "base-slope",
+}
+
+
+def validation_dir() -> Path | None:
+    """The newest outputs_uttarakhand/validation/<tag>/ (validate_external.py)."""
+    d = paths.OUT / "validation"
+    runs = sorted((p for p in d.glob("*/") if (p / "external_auc.csv").exists()),
+                  key=lambda p: (p / "external_auc.csv").stat().st_mtime) if d.exists() else []
+    return runs[-1] if runs else None
 
 
 def metrics() -> pd.DataFrame:
@@ -78,11 +96,88 @@ def metrics() -> pd.DataFrame:
             fld = "auc_fr" if k == "fr" else "auc"
             add(rid, "Uttarakhand", d, k.upper(), "uk_glc5", src["primary"][fld], s["n_scars"])
             add(rid, "Uttarakhand", d, k.upper(), "uk_glc_all", src["all"][fld], s["n_scars"])
+    # ISRO-trained (isro_trained.py): "ISRO mapped" holds the honest cross-period test,
+    # trained on 2023 and scored on 2014+2017 (in-sample on nrsc_all otherwise)
+    ia = paths.OUT / "isro_trained" / "isro_auc.csv"
+    if ia.exists():
+        t = pd.read_csv(ia)
+        d = "ISRO NRSC mapped landslides (2014/2017/2023)"
+        for k in ("FR", "RF", "LR", "XGB"):
+            rid = f"isro-{k.lower()}"
+            sel = lambda test, split: t[(t.test == test) & (t.split == split) & (t.model == k)].auc
+            a = sel("time", "2023 -> 2014+2017")
+            add(rid, "Uttarakhand", d, k, "isro_mapped", a.iloc[0] if len(a) else None, 6825)
+            for split, check in (("nepal_scars (vs Nepal AOI)", "nepal_ext"), ("glc_5km", "uk_glc5"),
+                                 ("glc_all", "uk_glc_all")):
+                a = sel("independent", split)
+                add(rid, "Uttarakhand", d, k, check, a.iloc[0] if len(a) else None, 6825)
+    v = validation_dir()
+    if v is not None:
+        ext = pd.read_csv(v / "external_auc.csv")
+        nrsc = ext[ext["set"] == "nrsc_all"].set_index("map")["auc_vs_state"]
+        gsi = ext[ext["set"] == "gsi_field"].set_index("map")["auc_vs_state"]
+        for name, rid in VALIDATION_ROWS.items():
+            if rid in rows and name in nrsc and not rid.startswith(("isro-", "base-")):
+                rows[rid]["isro_mapped"] = round(float(nrsc[name]), 3)
+        b = v / "nofit_baselines.csv"
+        if b.exists():
+            labels = {"nearness to roads": ("road", "Near-road rule (closer = higher)"),
+                      "built-up land": ("builtup", "Built-up rule (WorldCover built-up = 1)"),
+                      "slope": ("slope", "Slope alone (steeper = higher)")}
+            for _, r in pd.read_csv(b).iterrows():
+                key, model = labels.get(r["rule"], (r["rule"], r["rule"]))
+                rid = f"base-{key}"
+                for c in ("uk_glc5", "isro_mapped", "nepal_ext"):
+                    if c in r and pd.notna(r[c]):
+                        add(rid, "Uttarakhand", "No-fit baseline (nothing trained)", model, c, r[c], 0)
+        for name, rid in VALIDATION_ROWS.items():
+            if rid in rows and name in gsi:
+                rows[rid]["gsi_field"] = round(float(gsi[name]), 3)
+    cb = paths.RESULTS / "compare" / "compare_builtup.csv" if hasattr(paths, "RESULTS") else None
+    if cb is not None and cb.exists():
+        a = pd.read_csv(cb).set_index("study")
+        add("az-base-builtup", "Aizawl", "No-fit baseline (nothing trained)",
+            "Built-up rule (LULC built-up = 1)", "pred", a.loc["Aizawl", "builtup_rule_auc"], 0)
     df = pd.DataFrame(list(rows.values()))
     for c in CHECKS:
         if c not in df:
             df[c] = np.nan
     return df[["row_id", "study", "design", "model", "n_train_points", *CHECKS]]
+
+
+def road_proximity() -> pd.DataFrame:
+    """Share of each inventory within 100 / 250 / 1,000 m of an OSM road, against random cells."""
+    roads = paths.CONT_DIR / "dist_roads_m.tif"
+    sets = {"Random cells in the state": None,
+            "GLC news points (≤ 5 km, training)": paths.OUT / "fr_primary" / "landslide_points.gpkg",
+            "GSI field-validated (Bhusanket)": "gsi_field", "ISRO NRSC 2023": "nrsc_2023",
+            "ISRO NRSC 2017": "nrsc_2017", "ISRO NRSC 2014": "nrsc_2014",
+            "Chamoli 1999 earthquake (IIT Roorkee)": "chamoli_1999"}
+    ext = gpd.read_file(paths.INV_DIR / "external_inventories.gpkg", layer="landslides")
+    st = gpd.read_file(paths.BOUNDARY_GPKG).to_crs(paths.CRS).union_all()
+    rows = []
+    for name, src in sets.items():
+        if src is None:
+            rng = np.random.default_rng(7)
+            minx, miny, maxx, maxy = st.bounds
+            x, y = rng.uniform(minx, maxx, 60000), rng.uniform(miny, maxy, 60000)
+            ok = gpd.GeoSeries(gpd.points_from_xy(x, y), crs=paths.CRS).within(st).values
+            x, y = x[ok][:20000], y[ok][:20000]
+        else:
+            g = gpd.read_file(src) if isinstance(src, Path) else ext[ext["set"] == src]
+            g = g.to_crs(paths.CRS)
+            x, y = g.geometry.x.values, g.geometry.y.values
+        d = sample(roads, x, y).astype(float)
+        d = d[np.isfinite(d)]
+        rows.append(dict(inventory=name, n=len(d), **{f"within_{m}m_pct": round(100 * float(np.mean(d <= m)), 1)
+                                                      for m in (100, 250, 1000)}))
+    return pd.DataFrame(rows)
+
+
+def gsi_zones() -> pd.DataFrame:
+    v = validation_dir()
+    z = pd.read_csv(v / "external_zones.csv")
+    return z[z["set"] == "gsi_field"].drop(columns="set")
 
 
 def fr_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -168,6 +263,11 @@ def importance() -> pd.DataFrame:
                          for k, v in imp.items()]).sort_values("xgb", ascending=False)
 
 
+# set by hand while the job runs (python -m uttarakhand.ndvi_season premonsoon)
+NDVI_STATUS = ("Sentinel-2 Mar-May 2021 median, running. 18 of 20 Sentinel-2 tiles done; 44RNU has 6 of 8 scenes, 44RNV (the last) to go. "
+               "As of 14:40 IST, 11 Dec: expected to finish about 15:45-16:00 IST, then the pipeline and validation rerun if it has fewer gaps than winter (24.5% of the state)")
+
+
 def progress() -> pd.DataFrame:
     """Pipeline stages; 'done' only when the stage's output exists on disk."""
     O, R = paths.OUT, paths.REPO / "results"
@@ -185,11 +285,24 @@ def progress() -> pd.DataFrame:
         ("11", "Scar-trained variant", "FR + ML trained on 12,356 mapped scars, applied to Uttarakhand", O / "scar_transfer" / "scar_results.json"),
         ("12", "Maps", "Presentation-style maps with north arrow, scale bar and graticule", O / "figures" / "UK_Z01_FR_LSI_primary.png"),
         ("13", "QGIS project", "Uttarakhand_LSI.qgz with styled layers and a print layout", O / "Uttarakhand_LSI.qgz"),
+        ("14", "Compare with Aizawl", "Same method in both areas: scores, factors, zones, reporting bias (compare_aizawl.py)",
+         paths.RESULTS / "compare" / "comparison.md"),
+        ("15", "Validate against published inventories", "ISRO NRSC 2014/2017/2023 mapped landslides, 1999 Chamoli earthquake polygons (validate_external.py)",
+         O / "validation"),
     ]
     rows = [dict(step=a, stage=b, detail=c, status="done" if Path(d).exists() else "pending") for a, b, c, d in steps]
     rows += [
-        dict(step="14", stage="Compare with Aizawl in QGIS", detail="Side-by-side review of both projects", status="next"),
-        dict(step="15", stage="Better inventory", detail="GSI Bhukosh NLSM polygons (login) or the NERC Bhagirathi inventory (embargoed to 2028)", status="next"),
+    ]
+    O = paths.OUT
+    rows += [dict(step=a, stage=b, detail=c, status="done" if Path(d).exists() else "pending") for a, b, c, d in [
+        ("16", "Train on a mapped inventory", "FR/RF/LR/XGB retrained on 6,825 ISRO NRSC landslides; temporal and 10 km block hold-outs (isro_trained.py)",
+         O / "isro_trained" / "isro_results.json"),
+        ("17", "Validate on GSI field inventory", "5,420 GSI Bhusanket field-validated landslides scored against every map and no-fit rule; QGIS layer with all GSI fields (gsi_layer.py)",
+         O / "inventory" / "gsi_landslides.gpkg"),
+    ]]
+    rows += [
+        dict(step="18", stage="Pre-monsoon NDVI rerun", detail=NDVI_STATUS, status="pending"),
+        dict(step="19", stage="Compare with GSI's susceptibility map", detail="GSI NLSM map on Bhusanket needs a token; validate_gsi.py is ready once the map can be downloaded", status="next"),
     ]
     return pd.DataFrame(rows)
 
@@ -209,6 +322,9 @@ def data_sources() -> pd.DataFrame:
         ("Land cover", "ESA WorldCover 2021", "10 m", "CC BY 4.0"),
         ("NDVI", "Sentinel-2 L2A (Planetary Computer)", "10 m, resampled", "Copernicus licence (free)"),
         ("Roads", "OpenStreetMap (Geofabrik India + Nepal)", "vector", "ODbL"),
+        ("Inventory (ISRO-trained variant, validation)", "ISRO NRSC landslide inventories 2014, 2017, 2023 (Bhuvan)", "6,825 mapped landslides", "Free to view; not redistributed"),
+        ("Inventory (validation, GSI field)", "GSI Bhusanket landslide inventory, Uttarakhand (Excel download, 11 Dec 2026)", "5,420 field-validated points", "GSI public download; not redistributed"),
+        ("Inventory (validation, Chamoli 1999)", "1999 Chamoli earthquake landslides (IIT Roorkee)", "73 polygons", "Research data"),
     ]
     return pd.DataFrame(rows, columns=["layer", "source", "resolution", "licence"])
 
@@ -223,6 +339,8 @@ def main() -> None:
     inventory().to_csv(OUT / "inventory.csv", index=False)
     importance().to_csv(OUT / "importance_scar.csv", index=False)
     progress().to_csv(OUT / "progress.csv", index=False)
+    road_proximity().to_csv(OUT / "road_proximity.csv", index=False)
+    gsi_zones().to_csv(OUT / "gsi_zones.csv", index=False)
     data_sources().to_csv(OUT / "data_sources.csv", index=False)
     for p in sorted(OUT.glob("*.csv")):
         print(p.name, len(pd.read_csv(p)), "rows")

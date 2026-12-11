@@ -1,5 +1,7 @@
 # Uttarakhand LSI: curated results
 
+Start with `PROJECT_SUMMARY.md`: what was done, every result, and what is left.
+
 Small summaries from `bash uttarakhand/run_all.sh` (run 2026-12-07). The full outputs (rasters,
 QGIS project `Uttarakhand_LSI.qgz`, all 27 maps) are in `outputs_uttarakhand/` (gitignored).
 

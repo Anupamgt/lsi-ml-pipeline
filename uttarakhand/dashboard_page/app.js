@@ -60,12 +60,12 @@
     if (v < 0.75) return 'color-mix(in srgb, var(--color-warn) 22%, transparent)';
     return 'color-mix(in srgb, var(--color-ok) 22%, transparent)';
   }
-  const CHECKS = ['success', 'pred', 'loocv', 'nepal_ext', 'nepal_cv', 'uk_glc5', 'uk_glc_all'];
+  const CHECKS = ['success', 'pred', 'loocv', 'nepal_ext', 'nepal_cv', 'uk_glc5', 'uk_glc_all', 'isro_mapped', 'gsi_field'];
   dash.draw('metrics-table', (tb) => {
     const d = dash.data('metrics');
     tb.replaceChildren();
     if (d.status !== 'ok') {
-      if (d.status === 'error') tb.append(failRow(9, 'The model metrics failed to load.'));
+      if (d.status === 'error') tb.append(failRow(11, 'The model metrics failed to load.'));
       return;
     }
     d.data.forEach((r) => {
@@ -320,5 +320,24 @@
     const s = document.createElement('span'); s.className = 'uk-status'; s.dataset.s = r.status; s.textContent = r.status; td.append(s);
   });
   plainRows('source-rows', 'layer', ['layer', 'source', 'resolution', 'licence']);
+  plainRows('road-rows', 'inventory', ['inventory', 'n', 'within_100m_pct', 'within_250m_pct', 'within_1000m_pct'], (c, td, r) => {
+    if (c === 'inventory') return;
+    td.className = 'uk-r';
+    if (c !== 'n') td.textContent = fmt.pct(num(r[c]));
+    else td.textContent = fmt.int(num(r[c]));
+  });
+
+  // --- bars: share within 250 m of a road, per inventory
+  dash.draw('road-chart', (el) => {
+    const d = dash.data('road_proximity');
+    if (d.status === 'error') return failText(el, 'The road-distance table failed to load.');
+    if (d.status !== 'ok') return;
+    const rows = d.data.slice();
+    hbars(el, rows, (r) => r.inventory, (r) => num(r.within_250m_pct),
+      (r) => (/^Random/.test(r.inventory) ? 'var(--cds-chart-muted)' : /^GSI/.test(r.inventory) ? dash.colors[0] : dash.colors[1]),
+      (v) => d3.format('.0f')(v) + '%',
+      (r) => [r.inventory, `${fmt.int(num(r.n))} points`, `within 100 m: ${fmt.pct(num(r.within_100m_pct))}`,
+        `within 250 m: ${fmt.pct(num(r.within_250m_pct))}`, `within 1 km: ${fmt.pct(num(r.within_1000m_pct))}`]);
+  });
   plainRows('compare-factor-rows', 'factor', ['name', 'aizawl_auc', 'uttarakhand_auc', 'aizawl_largest_class_pct', 'uttarakhand_largest_class_pct'], (c, td) => { if (c !== 'name') td.className = 'uk-r'; });
 })();
