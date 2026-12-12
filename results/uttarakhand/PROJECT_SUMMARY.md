@@ -199,16 +199,15 @@ The maps are in `outputs_uttarakhand/isro_trained/` and `outputs_uttarakhand/isr
 
 §1–§5 above still describe the **winter NDVI** baseline (news-trained LOOCV RF/LR/XGB ≈ 0.90 / 0.90 / 0.87; news maps on all ISRO ≈ 0.45–0.48; ISRO-trained RF/XGB train-2023→test-2014+2017 = 0.84). Premonsoon numbers belong in `ndvi_premonsoon.md` once the swap is verified.
 
-### Done locally, not yet fully checked in
+### Premonsoon NDVI (A2) — see `ndvi_premonsoon.md`
 
-- Premonsoon March–May 2021 Sentinel-2 median is built (`work/ndvi_median_90m_premonsoon.tif`, gap 15.2% vs winter 27%).
-- Pipeline was rerun with `LSI_NDVI_SEASON=premonsoon` (FR / ML / scar / ISRO outputs under `outputs_uttarakhand/`). Working-tree LOOCV shifts vs winter are &lt; 0.02 (abstract ranges still hold).
-- `uttarakhand/maps.py` adds ISRO-trained and GSI overlay maps plus 300 dpi JPEGs / multi-panel sheets.
+- Composite built (gap **15.2%** vs winter 27%); pipeline + `validate_external --tag premonsoon_ndvi` rerun.
+- LOOCV shifts all &lt; 0.02 (news RF/LR/XGB still in 0.81–0.90).
+- **Stop flags (>0.02, abstract not updated):** news FR on all ISRO 0.478→0.503; news RF 0.460→0.487; Chamoli FR GLC 0.705→0.664; GSI FR ISRO-trained 0.680→0.715; Chamoli FR ISRO-trained 0.499→0.560. Keep winter figures in §1–§5 until a human chooses.
 
 ### Still to do (conference Part A)
 
-- Finish premonsoon external validation (`validate_external --tag premonsoon_ndvi`) and write `results/uttarakhand/ndvi_premonsoon.md`.
-- ISRO region holdout (train 2014+2017 → test 2023 with bootstrap CIs; leave-one-region-out over 3–4 district blocks) → `isro_region_holdout.md`.
+- ISRO region holdout (train 2014+2017 → test 2023 with bootstrap CIs; leave-one-region-out over 3 district blocks) → `isro_region_holdout.md`.
 - Supervisor validation report (`validation_report.md`) and conference figure pack (`results/conference_2027/`).
 - Dashboard: confirm ISRO-mapped column, baselines, validation and ISRO-trained rows publish from regenerated data files (hosted artifact may need a republish).
 

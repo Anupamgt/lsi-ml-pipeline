@@ -1,0 +1,15 @@
+set,map,very_high_pct,high_or_very_high_pct
+nrsc_2014,"FR, GLC ≤ 5 km",11.9,40.7
+nrsc_2014,"FR, Nepal-scar-trained",30.8,73.2
+nrsc_2017,"FR, GLC ≤ 5 km",6.4,28.8
+nrsc_2017,"FR, Nepal-scar-trained",22.6,47.7
+nrsc_2023,"FR, GLC ≤ 5 km",5.5,31.8
+nrsc_2023,"FR, Nepal-scar-trained",12.6,33.4
+chamoli_1999,"FR, GLC ≤ 5 km",26.0,53.4
+chamoli_1999,"FR, Nepal-scar-trained",80.8,98.6
+gsi_field,"FR, GLC ≤ 5 km",29.2,70.0
+gsi_field,"FR, Nepal-scar-trained",40.1,79.3
+himalaya_rain,"FR, GLC ≤ 5 km",37.4,65.7
+himalaya_rain,"FR, Nepal-scar-trained",25.3,59.6
+nrsc_all,"FR, GLC ≤ 5 km",7.0,33.7
+nrsc_all,"FR, Nepal-scar-trained",17.5,43.7

@@ -1,0 +1,8 @@
+set,n_in_state,year,source,url,licence
+nrsc_2014,1599,2014,ISRO NRSC seasonal landslide inventory 2014 (Bhuvan),https://bhuvan-app1.nrsc.gov.in/disaster/usrtasks/landslide/landslide.php,"NRSC Bhuvan, free to view; not redistributed"
+nrsc_2017,455,2017,ISRO NRSC seasonal landslide inventory 2017 (Bhuvan),https://bhuvan-app1.nrsc.gov.in/disaster/usrtasks/landslide/landslide.php,"NRSC Bhuvan, free to view; not redistributed"
+nrsc_2023,4771,2023,ISRO NRSC landslide inventory 2023 (Bhuvan),https://bhuvan-app1.nrsc.gov.in/disaster/usrtasks/landslide/landslide.php,"NRSC Bhuvan, free to view; not redistributed"
+chamoli_1999,73,1999,"Joshi, Vashistha & Siva Subramanian (IIT Roorkee), 1999 Chamoli earthquake",https://doi.org/10.5281/zenodo.15647406,CC BY 4.0
+gsi_field,5420,to 2025,"GSI field-validated landslide inventory, Uttarakhand (Bhusanket, NLFC)",https://bhusanket.gsi.gov.in/,GSI Bhusanket public download; not redistributed
+himalaya_rain,99,2007-2024,Rainfall-induced landslides in the Himalayan region (Zenodo 2026),https://doi.org/10.5281/zenodo.20084989,CC BY 4.0
+nrsc_all,6825,"2014, 2017, 2023",ISRO NRSC inventories combined,https://bhuvan-app1.nrsc.gov.in/disaster/usrtasks/landslide/landslide.php,"NRSC Bhuvan, free to view; not redistributed"

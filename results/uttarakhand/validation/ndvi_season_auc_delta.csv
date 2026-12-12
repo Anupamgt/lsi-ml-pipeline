@@ -1,0 +1,34 @@
+set,map,winter,premonsoon,delta
+nrsc_all,"FR, GLC ≤ 5 km",0.478,0.503,0.025
+nrsc_all,"RF, GLC ≤ 5 km",0.46,0.487,0.027
+nrsc_all,"LR, GLC ≤ 5 km",0.45,0.445,-0.005
+nrsc_all,"XGB, GLC ≤ 5 km",0.447,0.459,0.012
+nrsc_all,"FR, Nepal-scar-trained",0.531,0.547,0.016
+nrsc_all,"XGB, Nepal-scar-trained",0.643,0.651,0.008
+nrsc_all,"FR, ISRO-trained",0.881,0.894,0.013
+nrsc_all,"RF, ISRO-trained",0.928,0.928,0.0
+nrsc_all,"XGB, ISRO-trained",0.93,0.931,0.001
+nrsc_all,No fit: slope,0.599,0.599,0.0
+nrsc_all,No fit: nearness to roads,0.519,0.519,0.0
+gsi_field,"FR, GLC ≤ 5 km",0.74,0.731,-0.009
+gsi_field,"RF, GLC ≤ 5 km",0.832,0.828,-0.004
+gsi_field,"LR, GLC ≤ 5 km",0.83,0.82,-0.01
+gsi_field,"XGB, GLC ≤ 5 km",0.818,0.812,-0.006
+gsi_field,"FR, Nepal-scar-trained",0.772,0.769,-0.003
+gsi_field,"XGB, Nepal-scar-trained",0.749,0.757,0.008
+gsi_field,"FR, ISRO-trained",0.68,0.715,0.035
+gsi_field,"RF, ISRO-trained",0.769,0.765,-0.004
+gsi_field,"XGB, ISRO-trained",0.785,0.782,-0.003
+gsi_field,No fit: slope,0.681,0.681,0.0
+gsi_field,No fit: nearness to roads,0.886,0.886,0.0
+chamoli_1999,"FR, GLC ≤ 5 km",0.705,0.664,-0.041
+chamoli_1999,"RF, GLC ≤ 5 km",0.86,0.842,-0.018
+chamoli_1999,"LR, GLC ≤ 5 km",0.846,0.826,-0.02
+chamoli_1999,"XGB, GLC ≤ 5 km",0.818,0.798,-0.02
+chamoli_1999,"FR, Nepal-scar-trained",0.933,0.928,-0.005
+chamoli_1999,"XGB, Nepal-scar-trained",0.9,0.897,-0.003
+chamoli_1999,"FR, ISRO-trained",0.499,0.56,0.061
+chamoli_1999,"RF, ISRO-trained",0.746,0.742,-0.004
+chamoli_1999,"XGB, ISRO-trained",0.76,0.763,0.003
+chamoli_1999,No fit: slope,0.863,0.863,0.0
+chamoli_1999,No fit: nearness to roads,0.675,0.675,0.0
