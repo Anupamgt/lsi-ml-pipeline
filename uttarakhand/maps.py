@@ -1,7 +1,8 @@
 """Publication maps in the BTP-I presentation style (graticule, scale bar, north arrow).
 
 Rasters are warped to geographic coordinates at ~250 m for display only; every number
-on the maps comes from the 30 m analysis. Output: ``outputs_uttarakhand/figures/*.png``.
+on the maps comes from the 30 m analysis. Output: ``outputs_uttarakhand/figures/*.png`` and
+300 dpi JPEGs in ``figures/jpg/``, plus multi-panel figures (``UK_P0*``) as in the paper.
 
     python -m uttarakhand.maps            # all figures
     python -m uttarakhand.maps zones      # only the susceptibility maps
@@ -163,18 +164,25 @@ def title(fig, text, sub=None):
         fig.text(0.08, 0.915, sub, fontsize=9.5, color="#4b5563", va="top")
 
 
+JPG_DIR = paths.FIG_DIR / "jpg"
+
+
 def save(fig, name):
+    """PNG (220 dpi, dashboard) and JPEG (300 dpi, report/paper) of every map."""
     paths.FIG_DIR.mkdir(parents=True, exist_ok=True)
+    JPG_DIR.mkdir(parents=True, exist_ok=True)
     out = paths.FIG_DIR / f"{name}.png"
     fig.savefig(out, dpi=220, facecolor="white")
+    fig.savefig(JPG_DIR / f"{name}.jpg", dpi=300, facecolor="white", pil_kwargs={"quality": 92})
     plt.close(fig)
-    print("wrote", out.name)
+    print("wrote", out.name, "+ jpg")
     return out
 
 
 # ----------------------------------------------------------------------------- figures
 def class_map(arr, colors: dict[int, str], labels: dict[int, str], name, ttl, sub=None,
-              stats: dict[int, str] | None = None, pts=None, pts_label="Landslide"):
+              stats: dict[int, str] | None = None, pts=None, pts_label="Landslide",
+              pts_style: dict | None = None):
     fig = plt.figure(figsize=(10.5, 7.6))
     title(fig, ttl, sub)
     ax = base_axes(fig)
@@ -186,8 +194,9 @@ def class_map(arr, colors: dict[int, str], labels: dict[int, str], name, ttl, su
     ax.imshow(remap, extent=(W, E, S, N), cmap=cmap, vmin=-0.5, vmax=len(ids) - 0.5,
               interpolation="nearest", zorder=1)
     outline(ax)
+    style = pts_style or {}
     if pts is not None:
-        plot_points(ax, pts, pts_label)
+        plot_points(ax, pts, pts_label, **style)
     north_arrow(ax)
     scale_bar(ax)
     # legend panel on the right
@@ -205,8 +214,10 @@ def class_map(arr, colors: dict[int, str], labels: dict[int, str], name, ttl, su
             y -= 0.035
         y -= 0.048
     if pts is not None:
-        fig.text(lx + 0.014, y, "▲", fontsize=10, va="center", ha="center")
-        fig.text(lx + 0.037, y, f"{pts_label} (n = {len(pts)})", fontsize=8.6, va="center")
+        glyph = "●" if style.get("marker") == "o" else "▲"
+        fig.text(lx + 0.014, y, glyph, fontsize=10 if glyph == "▲" else 7, va="center", ha="center",
+                 color=style.get("color", "#111111"))
+        fig.text(lx + 0.037, y, f"{pts_label} (n = {len(pts):,})", fontsize=8.6, va="center")
     return save(fig, name)
 
 
@@ -271,12 +282,12 @@ def factor_maps(tag="primary"):
                   f"{f.title} · {scheme[f.key]['source']} · 30 m, EPSG:32644", stats, pts)
 
 
-def zones_map(tif: Path, name: str, ttl: str, sub: str, pts, pts_label="Landslide"):
+def zones_map(tif: Path, name: str, ttl: str, sub: str, pts, pts_label="Landslide", pts_style=None):
     arr = to_display(tif)
     colors = {k: c for k, c in zip(range(1, 6), ZONE_COLORS)}
     labels = dict(zip(range(1, 6), ZONE_NAMES))
     return class_map(arr, dict(reversed(list(colors.items()))), labels, name, ttl, sub,
-                     None, pts, pts_label)
+                     None, pts, pts_label, pts_style)
 
 
 def ml_zone_raster(model: str, tag="primary") -> Path:
@@ -345,6 +356,89 @@ def variant_maps(tag="primary"):
                   "Susceptibility: XGBoost trained on mapped scars",
                   f"240 m grid · quantile zones · Nepal spatial-CV AUC {cv['xgb']['mean']:.2f} · "
                   f"AUC at Uttarakhand GLC points {r['ml']['xgb']['primary']['auc']:.2f}", pts)
+
+
+DOTS = {"marker": "o", "size": 2.5, "color": "#111827", "edge": "none"}
+
+
+def isro_maps():
+    """Maps trained on the ISRO NRSC inventory (isro_trained.py), with the ISRO landslides."""
+    d = paths.OUT / "isro_trained"
+    gp = paths.INV_DIR / "external_inventories.gpkg"
+    if not (d / "isro_results.json").exists() or not gp.exists():
+        return
+    g = gpd.read_file(gp, layer="landslides")
+    pts = g[g["set"].str.startswith("nrsc_")].to_crs(4326)
+    auc = pd.read_csv(d / "isro_auc.csv")
+
+    def a(model, split):
+        r = auc[(auc.model == model) & (auc.split == split)].auc
+        return f"{r.iloc[0]:.2f}" if len(r) else "n/a"
+    for i, (key, f, nice) in enumerate((("FR", "LSI_zones_5.tif", "Frequency Ratio (17 factors)"),
+                                        ("RF", "rf_zones_240m.tif", "Random Forest"),
+                                        ("LR", "lr_zones_240m.tif", "Logistic Regression"),
+                                        ("XGB", "xgb_zones_240m.tif", "XGBoost")), start=8):
+        if not (d / f).exists():
+            continue
+        grid = "30 m · Jenks zones" if key == "FR" else "240 m grid · quantile zones"
+        zones_map(d / f, f"UK_Z{i:02d}_{key.lower()}_isro_trained",
+                  f"Susceptibility: {nice}, ISRO-trained",
+                  f"{grid} · AUC trained 2023 → tested 2014+2017 {a(key, '2023 -> 2014+2017')} · "
+                  f"10 km block CV {a(key, '10 km block CV (mean of 5)')}",
+                  pts, "ISRO landslide", DOTS)
+
+
+def gsi_map(tag="primary"):
+    """GSI field-validated landslides over the main FR map (validation, not training)."""
+    gp = paths.INV_DIR / "gsi_landslides.gpkg"
+    if not gp.exists():
+        return
+    pts = points_4326(gp, "gsi_landslides")
+    # the set scored in validate_external: unique points inside the state boundary
+    pts = pts[~pts.duplicate_xy.astype(bool) & pts.within(state_4326().union_all())]
+    v = sorted((paths.OUT / "validation").glob("*/external_auc.csv"), key=lambda p: p.stat().st_mtime)
+    sub = "GSI Bhusanket inventory, never used in training"
+    if v:
+        e = pd.read_csv(v[-1])
+        e = e[(e["set"] == "gsi_field") & (e["map"] == "FR, GLC ≤ 5 km")]
+        if len(e):
+            sub += f" · AUC of this map {e.auc_vs_state.iloc[0]:.2f}"
+    zones_map(paths.OUT / f"fr_{tag}" / "LSI_zones_5.tif", "UK_V05_gsi_on_fr_glc",
+              "Validation: GSI field-validated landslides on the FR map", sub,
+              pts, "GSI landslide", {**DOTS, "color": "#1d4ed8"})
+
+
+def panels():
+    """Multi-panel figures as in the paper: the 17 factors (a)-(q) and the susceptibility maps."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    def grid(names, out, cols, label_start="a"):
+        ims = [Image.open(JPG_DIR / f"{n}.jpg").convert("RGB") for n in names if (JPG_DIR / f"{n}.jpg").exists()]
+        if not ims:
+            return
+        w = 1400
+        ims = [im.resize((w, int(im.height * w / im.width)), Image.LANCZOS) for im in ims]
+        h = max(im.height for im in ims)
+        rows = -(-len(ims) // cols)
+        sheet = Image.new("RGB", (cols * w, rows * h), "white")
+        try:
+            font = ImageFont.truetype("arialbd.ttf", 54)
+        except OSError:
+            font = ImageFont.load_default()
+        dr = ImageDraw.Draw(sheet)
+        for k, im in enumerate(ims):
+            x, y = (k % cols) * w, (k // cols) * h
+            sheet.paste(im, (x, y))
+            dr.text((x + 20, y + 14), f"({chr(ord(label_start) + k)})", fill="black", font=font)
+        sheet.save(JPG_DIR / f"{out}.jpg", quality=90, dpi=(300, 300))
+        print("wrote", f"{out}.jpg", f"({len(ims)} panels)")
+    grid([f"UK_F{i:02d}_{f.key}" for i, f in enumerate(FACTORS, start=1)], "UK_P01_factor_maps", cols=3)
+    grid(["UK_Z01_FR_LSI_primary", "UK_Z02_rf_primary", "UK_Z03_lr_primary", "UK_Z04_xgb_primary"],
+         "UK_P02_susceptibility_glc", cols=2)
+    grid(["UK_Z08_fr_isro_trained", "UK_Z09_rf_isro_trained", "UK_Z10_lr_isro_trained",
+          "UK_Z11_xgb_isro_trained"], "UK_P03_susceptibility_isro", cols=2)
+    grid(["UK_Z05_FR_phys_primary", "UK_Z06_FR_scar_trained", "UK_Z07_XGB_scar_trained"],
+         "UK_P04_susceptibility_variants", cols=3)
 
 
 def nepal_check(tag="primary"):
@@ -451,7 +545,7 @@ def export_styles(tag="primary") -> None:
 
 
 def main(which: list[str]) -> None:
-    todo = which or ["study", "factors", "zones", "variants", "nepal", "styles"]
+    todo = which or ["study", "factors", "zones", "variants", "isro", "gsi", "nepal", "panels", "styles"]
     if "styles" in todo:
         export_styles()
     if "study" in todo:
@@ -462,8 +556,14 @@ def main(which: list[str]) -> None:
         susceptibility_maps()
     if "variants" in todo:
         variant_maps()
+    if "isro" in todo:
+        isro_maps()
+    if "gsi" in todo:
+        gsi_map()
     if "nepal" in todo:
         nepal_check()
+    if "panels" in todo:
+        panels()
 
 
 if __name__ == "__main__":
