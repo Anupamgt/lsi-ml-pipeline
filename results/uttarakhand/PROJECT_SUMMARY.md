@@ -205,11 +205,12 @@ The maps are in `outputs_uttarakhand/isro_trained/` and `outputs_uttarakhand/isr
 - LOOCV shifts all &lt; 0.02 (news RF/LR/XGB still in 0.81–0.90).
 - **Stop flags (>0.02, abstract not updated):** news FR on all ISRO 0.478→0.503; news RF 0.460→0.487; Chamoli FR GLC 0.705→0.664; GSI FR ISRO-trained 0.680→0.715; Chamoli FR ISRO-trained 0.499→0.560. Keep winter figures in §1–§5 until a human chooses.
 
-### Still to do (conference Part A)
+### Conference Part A artefacts
 
-- ISRO region holdout (train 2014+2017 → test 2023 with bootstrap CIs; leave-one-region-out over 3 district blocks) → `isro_region_holdout.md`.
-- Supervisor validation report (`validation_report.md`) and conference figure pack (`results/conference_2027/`).
-- Dashboard: confirm ISRO-mapped column, baselines, validation and ISRO-trained rows publish from regenerated data files (hosted artifact may need a republish).
+- `isro_region_holdout.md` — train 2014+2017→2023 + leave-one-region-out (foothills/Garhwal/Kumaon) with bootstrap CIs.
+- `validation_report.md` — supervisor write-up of §3–§4 + A2/A3.
+- `results/conference_2027/` — 300 dpi talk figures + captions (also on `feature/conf-validation`).
+- Dashboard data regenerated under `results/uttarakhand/dashboard/` (ISRO mapped column, baselines, GSI, ISRO-trained, progress through region holdout). Hosted Claude artifact needs a manual republish.
 
 ## Files
 

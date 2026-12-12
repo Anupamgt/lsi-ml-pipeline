@@ -1,0 +1,38 @@
+{
+  "regions": {
+    "foothills": [
+      "Dehradun",
+      "Hardwar",
+      "Udham Singh Nagar",
+      "Nainital"
+    ],
+    "garhwal": [
+      "Chamoli",
+      "Rudraprayag",
+      "Tehri Garhwal",
+      "Uttarkashi",
+      "Garhwal"
+    ],
+    "kumaon": [
+      "Almora",
+      "Bageshwar",
+      "Champawat",
+      "Pithoragarh"
+    ]
+  },
+  "n_bootstraps": 200,
+  "bootstrap_seed": 11,
+  "fit_seed": 42,
+  "dedup_m": 250.0,
+  "n_isro_by_region_year": {
+    "foothills/2014": 159,
+    "foothills/2017": 167,
+    "foothills/2023": 1181,
+    "garhwal/2014": 1198,
+    "garhwal/2017": 210,
+    "garhwal/2023": 3430,
+    "kumaon/2014": 242,
+    "kumaon/2017": 78,
+    "kumaon/2023": 160
+  }
+}
