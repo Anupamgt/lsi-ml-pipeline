@@ -12,3 +12,6 @@ Soil,ISRIC SoilGrids 2.0 texture,250 m,CC BY 4.0
 Land cover,ESA WorldCover 2021,10 m,CC BY 4.0
 NDVI,Sentinel-2 L2A (Planetary Computer),"10 m, resampled",Copernicus licence (free)
 Roads,OpenStreetMap (Geofabrik India + Nepal),vector,ODbL
+"Inventory (ISRO-trained variant, validation)","ISRO NRSC landslide inventories 2014, 2017, 2023 (Bhuvan)","6,825 mapped landslides",Free to view; not redistributed
+"Inventory (validation, GSI field)","GSI Bhusanket landslide inventory, Uttarakhand (Excel download, 11 Dec 2026)","5,420 field-validated points",GSI public download; not redistributed
+"Inventory (validation, Chamoli 1999)",1999 Chamoli earthquake landslides (IIT Roorkee),73 polygons,Research data
