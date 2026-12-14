@@ -1,0 +1,113 @@
+set,map,n,auc_vs_state,auc_vs_local_5km
+nrsc_2014,"FR, GLC ≤ 5 km",1599,0.552,0.458
+nrsc_2014,"FR, GLC all points",1599,0.628,0.515
+nrsc_2014,"FR, physical factors only",1599,0.546,0.446
+nrsc_2014,"FR, Nepal-scar-trained",1599,0.713,0.639
+nrsc_2014,"RF, Nepal-scar-trained",1599,0.648,0.607
+nrsc_2014,"LR, Nepal-scar-trained",1599,0.647,0.56
+nrsc_2014,"XGB, Nepal-scar-trained",1599,0.714,0.631
+nrsc_2014,"FR, ISRO-trained",1599,0.773,0.658
+nrsc_2014,"RF, ISRO-trained",1599,0.862,0.796
+nrsc_2014,"XGB, ISRO-trained",1599,0.867,0.785
+nrsc_2014,"RF, GLC ≤ 5 km",1599,0.613,0.525
+nrsc_2014,"LR, GLC ≤ 5 km",1599,0.598,0.502
+nrsc_2014,"XGB, GLC ≤ 5 km",1599,0.597,0.521
+nrsc_2014,No fit: nearness to roads,1599,0.627,0.558
+nrsc_2014,No fit: built-up land,1599,0.495,0.498
+nrsc_2014,No fit: slope,1599,0.663,0.633
+nrsc_2017,"FR, GLC ≤ 5 km",455,0.455,0.352
+nrsc_2017,"FR, GLC all points",455,0.56,0.435
+nrsc_2017,"FR, physical factors only",455,0.481,0.372
+nrsc_2017,"FR, Nepal-scar-trained",455,0.555,0.479
+nrsc_2017,"RF, Nepal-scar-trained",455,0.583,0.542
+nrsc_2017,"LR, Nepal-scar-trained",455,0.374,0.366
+nrsc_2017,"XGB, Nepal-scar-trained",455,0.651,0.562
+nrsc_2017,"FR, ISRO-trained",455,0.847,0.733
+nrsc_2017,"RF, ISRO-trained",455,0.915,0.82
+nrsc_2017,"XGB, ISRO-trained",455,0.922,0.823
+nrsc_2017,"RF, GLC ≤ 5 km",455,0.478,0.395
+nrsc_2017,"LR, GLC ≤ 5 km",455,0.477,0.383
+nrsc_2017,"XGB, GLC ≤ 5 km",455,0.459,0.389
+nrsc_2017,No fit: nearness to roads,455,0.463,0.377
+nrsc_2017,No fit: built-up land,455,0.495,0.497
+nrsc_2017,No fit: slope,455,0.675,0.659
+nrsc_2023,"FR, GLC ≤ 5 km",4771,0.456,0.38
+nrsc_2023,"FR, GLC all points",4771,0.524,0.42
+nrsc_2023,"FR, physical factors only",4771,0.484,0.406
+nrsc_2023,"FR, Nepal-scar-trained",4771,0.467,0.378
+nrsc_2023,"RF, Nepal-scar-trained",4771,0.53,0.477
+nrsc_2023,"LR, Nepal-scar-trained",4771,0.31,0.281
+nrsc_2023,"XGB, Nepal-scar-trained",4771,0.618,0.526
+nrsc_2023,"FR, ISRO-trained",4771,0.921,0.871
+nrsc_2023,"RF, ISRO-trained",4771,0.951,0.912
+nrsc_2023,"XGB, ISRO-trained",4771,0.952,0.911
+nrsc_2023,"RF, GLC ≤ 5 km",4771,0.408,0.33
+nrsc_2023,"LR, GLC ≤ 5 km",4771,0.397,0.319
+nrsc_2023,"XGB, GLC ≤ 5 km",4771,0.395,0.338
+nrsc_2023,No fit: nearness to roads,4771,0.488,0.409
+nrsc_2023,No fit: built-up land,4771,0.495,0.497
+nrsc_2023,No fit: slope,4771,0.571,0.535
+chamoli_1999,"FR, GLC ≤ 5 km",73,0.705,0.499
+chamoli_1999,"FR, GLC all points",73,0.831,0.675
+chamoli_1999,"FR, physical factors only",73,0.693,0.47
+chamoli_1999,"FR, Nepal-scar-trained",73,0.933,0.847
+chamoli_1999,"RF, Nepal-scar-trained",73,0.851,0.754
+chamoli_1999,"LR, Nepal-scar-trained",73,0.888,0.778
+chamoli_1999,"XGB, Nepal-scar-trained",73,0.9,0.784
+chamoli_1999,"FR, ISRO-trained",73,0.499,0.433
+chamoli_1999,"RF, ISRO-trained",73,0.746,0.71
+chamoli_1999,"XGB, ISRO-trained",73,0.76,0.713
+chamoli_1999,"RF, GLC ≤ 5 km",73,0.86,0.684
+chamoli_1999,"LR, GLC ≤ 5 km",73,0.846,0.647
+chamoli_1999,"XGB, GLC ≤ 5 km",73,0.818,0.648
+chamoli_1999,No fit: nearness to roads,73,0.675,0.614
+chamoli_1999,No fit: built-up land,73,0.495,0.498
+chamoli_1999,No fit: slope,73,0.863,0.807
+gsi_field,"FR, GLC ≤ 5 km",5420,0.74,0.651
+gsi_field,"FR, GLC all points",5420,0.812,0.728
+gsi_field,"FR, physical factors only",5420,0.647,0.544
+gsi_field,"FR, Nepal-scar-trained",5420,0.772,0.702
+gsi_field,"RF, Nepal-scar-trained",5420,0.686,0.644
+gsi_field,"LR, Nepal-scar-trained",5420,0.762,0.671
+gsi_field,"XGB, Nepal-scar-trained",5420,0.749,0.67
+gsi_field,"FR, ISRO-trained",5420,0.68,0.543
+gsi_field,"RF, ISRO-trained",5419,0.769,0.687
+gsi_field,"XGB, ISRO-trained",5420,0.785,0.684
+gsi_field,"RF, GLC ≤ 5 km",5420,0.832,0.761
+gsi_field,"LR, GLC ≤ 5 km",5420,0.83,0.763
+gsi_field,"XGB, GLC ≤ 5 km",5420,0.818,0.744
+gsi_field,No fit: nearness to roads,5420,0.886,0.862
+gsi_field,No fit: built-up land,5420,0.5,0.503
+gsi_field,No fit: slope,5420,0.681,0.656
+himalaya_rain,"FR, GLC ≤ 5 km",99,0.731,0.639
+himalaya_rain,"FR, GLC all points",99,0.793,0.697
+himalaya_rain,"FR, physical factors only",99,0.679,0.58
+himalaya_rain,"FR, Nepal-scar-trained",99,0.681,0.572
+himalaya_rain,"RF, Nepal-scar-trained",99,0.563,0.498
+himalaya_rain,"LR, Nepal-scar-trained",99,0.649,0.534
+himalaya_rain,"XGB, Nepal-scar-trained",99,0.588,0.495
+himalaya_rain,"FR, ISRO-trained",99,0.545,0.479
+himalaya_rain,"RF, ISRO-trained",98,0.682,0.613
+himalaya_rain,"XGB, ISRO-trained",99,0.686,0.604
+himalaya_rain,"RF, GLC ≤ 5 km",99,0.768,0.659
+himalaya_rain,"LR, GLC ≤ 5 km",99,0.801,0.694
+himalaya_rain,"XGB, GLC ≤ 5 km",99,0.768,0.662
+himalaya_rain,No fit: nearness to roads,99,0.755,0.692
+himalaya_rain,No fit: built-up land,99,0.56,0.555
+himalaya_rain,No fit: slope,99,0.584,0.531
+nrsc_all,"FR, GLC ≤ 5 km",6825,0.478,0.385
+nrsc_all,"FR, GLC all points",6825,0.551,0.436
+nrsc_all,"FR, physical factors only",6825,0.498,0.401
+nrsc_all,"FR, Nepal-scar-trained",6825,0.531,0.426
+nrsc_all,"RF, Nepal-scar-trained",6825,0.561,0.504
+nrsc_all,"LR, Nepal-scar-trained",6825,0.393,0.337
+nrsc_all,"XGB, Nepal-scar-trained",6825,0.643,0.551
+nrsc_all,"FR, ISRO-trained",6825,0.881,0.833
+nrsc_all,"RF, ISRO-trained",6825,0.928,0.901
+nrsc_all,"XGB, ISRO-trained",6825,0.93,0.897
+nrsc_all,"RF, GLC ≤ 5 km",6825,0.46,0.365
+nrsc_all,"LR, GLC ≤ 5 km",6825,0.45,0.347
+nrsc_all,"XGB, GLC ≤ 5 km",6825,0.447,0.37
+nrsc_all,No fit: nearness to roads,6825,0.519,0.443
+nrsc_all,No fit: built-up land,6825,0.495,0.497
+nrsc_all,No fit: slope,6825,0.599,0.561

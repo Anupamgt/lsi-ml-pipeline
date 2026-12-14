@@ -287,7 +287,7 @@
         <li>ML (unchanged lsi_pipeline): RF, LR and XGBoost on per-class FR features, 1:1 pseudo-absences ≥ 500 m from landslides, LOOCV with a 1 km exclusion buffer.</li>
         <li>Class breaks follow Aizawl where they fit; altitude, faults and roads were widened for Himalayan ranges (all breaks in class_scheme.json).</li>
         <li>GEM fault traces are sparse here (median distance ~60 km), so the fault factor carries little signal.</li>
-        <li>NDVI is a Nov-Feb Sentinel-2 median (Aizawl's dry season), which here is winter: 27% of the grid had no clear pixel (snow, terrain shadow). Snow, ice, barren land and ground above 4,500 m (22% of the grid) were set to NDVI 0; the other 5% took the nearest observed value. One tile had only orbit-edge slivers and was topped up with full scenes. A pre-monsoon (Mar-May 2021) composite is being built now; its status and expected finish are in Progress. If it has fewer gaps, the maps and validation will be rerun with it.</li>
+        <li>NDVI: the live stack uses the Mar–May 2021 Sentinel-2 median (gap 15.2%). The winter Nov–Feb composite had a 27% gap (snow, terrain shadow). Premonsoon LOOCV is unchanged within 0.01; a few external AUCs moved &gt;0.02 — see <code>results/uttarakhand/ndvi_premonsoon.md</code>. Abstract claims still quote the winter baseline until decided otherwise.</li>
         <li>WorldCover under-counts terrace agriculture; soil is SoilGrids texture (the NBSS map is not open).</li>
         <li>Classes absent from the Nepal mapping area (e.g. altitude above 4,500 m, snow and ice) get FR 0 in the scar-trained map: treat its far north as extrapolation.</li>
         <li>GLiM geology is licensed for personal research use only; derived rasters are not redistributed or committed.</li>

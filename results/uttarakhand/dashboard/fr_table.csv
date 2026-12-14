@@ -86,8 +86,8 @@ lulc,Land use / land cover (WorldCover),4,Barren / sparse,8.326,4,0.828,0.039,0.
 lulc,Land use / land cover (WorldCover),5,Agriculture,6.83,0,0.0,0.0,4.54,57,0.102,lulc:5
 lulc,Land use / land cover (WorldCover),6,Forest,54.674,27,0.851,0.04,78.591,8540,0.879,lulc:6
 lulc,Land use / land cover (WorldCover),7,Shrub / grassland,16.806,14,1.436,0.068,15.954,3634,1.843,lulc:7
-ndvi,NDVI (Sentinel-2 dry season),1,< -0.18,0.084,0,0.0,0.0,0.0,0,0.0,ndvi:1
-ndvi,NDVI (Sentinel-2 dry season),2,-0.18 to 0.02,18.832,1,0.092,0.029,0.003,0,0.0,ndvi:2
-ndvi,NDVI (Sentinel-2 dry season),3,0.02-0.22,7.311,9,2.122,0.682,1.109,260,1.898,ndvi:3
-ndvi,NDVI (Sentinel-2 dry season),4,0.22-0.42,17.166,31,3.114,1.0,19.132,4241,1.794,ndvi:4
-ndvi,NDVI (Sentinel-2 dry season),5,>= 0.42,56.607,17,0.518,0.166,79.756,7855,0.797,ndvi:5
+ndvi,NDVI (Sentinel-2 dry season),1,< -0.18,0.045,0,0.0,0.0,0.0,0,0.0,ndvi:1
+ndvi,NDVI (Sentinel-2 dry season),2,-0.18 to 0.02,17.412,1,0.099,0.051,0.022,0,0.0,ndvi:2
+ndvi,NDVI (Sentinel-2 dry season),3,0.02-0.22,9.763,11,1.943,1.0,11.785,2673,1.836,ndvi:3
+ndvi,NDVI (Sentinel-2 dry season),4,0.22-0.42,31.777,23,1.248,0.642,59.901,7651,1.034,ndvi:4
+ndvi,NDVI (Sentinel-2 dry season),5,>= 0.42,41.002,23,0.967,0.498,28.292,2032,0.581,ndvi:5

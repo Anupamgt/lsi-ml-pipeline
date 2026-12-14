@@ -186,21 +186,37 @@ The maps are in `outputs_uttarakhand/isro_trained/` and `outputs_uttarakhand/isr
 2. **Training on mapped inventories helps, with limits.** Trained on ISRO, the models predict other years of ISRO landslides well. They do less well on the Chamoli earthquake landslides and the Nepal scars.
 3. **Slope alone is a hard baseline to beat** on landslides the models never saw. Any map that scores below it adds nothing beyond slope.
 
-## 6. Still to do
+## 6. Status and open work (13 Dec 2026)
 
-- **Pre-monsoon NDVI.** The March–May 2021 Sentinel-2 composite (four mostly clear scenes per tile) is still being built. When it's done: swap it in for the winter NDVI, rerun `run_all.sh`, then rerun the validation and compare before and after.
-- **Dashboard.** Add:
-  - an "ISRO mapped" column and the no-fit baseline rows in the model table;
-  - a validation section;
-  - the ISRO-trained results.
-- **Write-up.** Turn §3 and §4 into a validation report for the supervisor.
-- **Commit.** Nothing since `0430e82` has been committed.
+### Already committed on `feature/uttarakhand`
+
+| Commit | What |
+|---|---|
+| `0430e82` | Uttarakhand LSI replication and Aizawl comparison |
+| `6272b12` | External validation (`validate_external.py`, `validate_gsi.py`) and ISRO-trained maps (`isro_trained.py`) |
+| `3a298e7` | GSI / ISRO / Aizawl-comparison layers in the QGIS projects |
+| `ba3c3d0` | Premonsoon NDVI option (`ndvi_season.py`), dashboard GSI section, this summary |
+
+§1–§5 above still describe the **winter NDVI** baseline (news-trained LOOCV RF/LR/XGB ≈ 0.90 / 0.90 / 0.87; news maps on all ISRO ≈ 0.45–0.48; ISRO-trained RF/XGB train-2023→test-2014+2017 = 0.84). Premonsoon numbers belong in `ndvi_premonsoon.md` once the swap is verified.
+
+### Premonsoon NDVI (A2) — see `ndvi_premonsoon.md`
+
+- Composite built (gap **15.2%** vs winter 27%); pipeline + `validate_external --tag premonsoon_ndvi` rerun.
+- LOOCV shifts all &lt; 0.02 (news RF/LR/XGB still in 0.81–0.90).
+- **Stop flags (>0.02, abstract not updated):** news FR on all ISRO 0.478→0.503; news RF 0.460→0.487; Chamoli FR GLC 0.705→0.664; GSI FR ISRO-trained 0.680→0.715; Chamoli FR ISRO-trained 0.499→0.560. Keep winter figures in §1–§5 until a human chooses.
+
+### Conference Part A artefacts
+
+- `isro_region_holdout.md` — train 2014+2017→2023 + leave-one-region-out (foothills/Garhwal/Kumaon) with bootstrap CIs.
+- `validation_report.md` — supervisor write-up of §3–§4 + A2/A3.
+- `results/conference_2027/` — 300 dpi talk figures + captions (also on `feature/conf-validation`).
+- Dashboard data regenerated under `results/uttarakhand/dashboard/` (ISRO mapped column, baselines, GSI, ISRO-trained, progress through region holdout). Hosted Claude artifact needs a manual republish.
 
 ## Files
 
 | What | Where |
 |---|---|
-| Code | `uttarakhand/*.py` (`isro_trained.py`, `validate_external.py`, `ndvi_season.py` are new since the last commit) |
+| Code | `uttarakhand/*.py` |
 | Curated results | `results/uttarakhand/` |
 | Full outputs: rasters, maps, QGIS, validation | `outputs_uttarakhand/` (gitignored) |
 | External inventories (raw, not in git) | `%USERPROFILE%\lsi_data\uttarakhand\ext_inventories\` |

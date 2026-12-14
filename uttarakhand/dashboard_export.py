@@ -263,9 +263,11 @@ def importance() -> pd.DataFrame:
                          for k, v in imp.items()]).sort_values("xgb", ascending=False)
 
 
-# set by hand while the job runs (python -m uttarakhand.ndvi_season premonsoon)
-NDVI_STATUS = ("Sentinel-2 Mar-May 2021 median, running. 18 of 20 Sentinel-2 tiles done; 44RNU has 6 of 8 scenes, 44RNV (the last) to go. "
-               "As of 14:40 IST, 11 Dec: expected to finish about 15:45-16:00 IST, then the pipeline and validation rerun if it has fewer gaps than winter (24.5% of the state)")
+NDVI_STATUS = (
+    "Premonsoon Mar–May 2021 Sentinel-2 median swapped in (gap 15.2% vs winter 27%). "
+    "Pipeline + validate_external --tag premonsoon_ndvi done. LOOCV stable; a few external "
+    "AUCs moved >0.02 — see results/uttarakhand/ndvi_premonsoon.md (abstract claims unchanged)."
+)
 
 
 def progress() -> pd.DataFrame:
@@ -276,7 +278,7 @@ def progress() -> pd.DataFrame:
         ("2", "Inventory", "NASA GLC + OSM points; Far-West Nepal mapped scars as external test", paths.INVENTORY_GPKG),
         ("3", "Terrain factors", "Copernicus 30 m DEM; slope, TRI, TWI, SPI, STI, drainage, geomorphons (GDAL + GRASS in QGIS)", paths.CONT_DIR / "twi.tif"),
         ("4", "Climate, hazard, land factors", "CHIRPS rainfall, USGS quakes, GEM faults, GGMplus gravity, GLiM, SoilGrids, WorldCover, OSM roads", paths.CONT_DIR / "dist_roads_m.tif"),
-        ("5", "NDVI", "Sentinel-2 L2A Nov-Feb median; winter snow and shadow gaps filled", paths.CONT_DIR / "ndvi.tif"),
+        ("5", "NDVI", "Sentinel-2 L2A; premonsoon Mar–May 2021 median in use (winter backup kept)", paths.CONT_DIR / "ndvi.tif"),
         ("6", "17 factor classes", "Aizawl class scheme, breaks adapted to Uttarakhand", O / "class_scheme.json"),
         ("7", "Frequency Ratio", "FR table, LSI = sum FRn, 5 Jenks zones, success/prediction AUC", O / "fr_primary" / "fr_results.json"),
         ("8", "ML: RF / LR / XGBoost", "lsi_pipeline with 1 km buffered LOOCV, 240 m prediction grid", R / "uttarakhand_primary" / "metrics_summary.json"),
@@ -287,23 +289,26 @@ def progress() -> pd.DataFrame:
         ("13", "QGIS project", "Uttarakhand_LSI.qgz with styled layers and a print layout", O / "Uttarakhand_LSI.qgz"),
         ("14", "Compare with Aizawl", "Same method in both areas: scores, factors, zones, reporting bias (compare_aizawl.py)",
          paths.RESULTS / "compare" / "comparison.md"),
-        ("15", "Validate against published inventories", "ISRO NRSC 2014/2017/2023 mapped landslides, 1999 Chamoli earthquake polygons (validate_external.py)",
+        ("15", "Validate against published inventories", "ISRO NRSC 2014/2017/2023, Chamoli 1999, GSI field (validate_external.py)",
          O / "validation"),
-    ]
-    rows = [dict(step=a, stage=b, detail=c, status="done" if Path(d).exists() else "pending") for a, b, c, d in steps]
-    rows += [
-    ]
-    O = paths.OUT
-    rows += [dict(step=a, stage=b, detail=c, status="done" if Path(d).exists() else "pending") for a, b, c, d in [
-        ("16", "Train on a mapped inventory", "FR/RF/LR/XGB retrained on 6,825 ISRO NRSC landslides; temporal and 10 km block hold-outs (isro_trained.py)",
+        ("16", "Train on a mapped inventory", "FR/RF/LR/XGB on 6,825 ISRO NRSC landslides; temporal and 10 km block hold-outs",
          O / "isro_trained" / "isro_results.json"),
-        ("17", "Validate on GSI field inventory", "5,420 GSI Bhusanket field-validated landslides scored against every map and no-fit rule; QGIS layer with all GSI fields (gsi_layer.py)",
+        ("17", "Validate on GSI field inventory", "5,420 GSI Bhusanket points; QGIS layer with all GSI fields",
          O / "inventory" / "gsi_landslides.gpkg"),
-    ]]
-    rows += [
-        dict(step="18", stage="Pre-monsoon NDVI rerun", detail=NDVI_STATUS, status="pending"),
-        dict(step="19", stage="Compare with GSI's susceptibility map", detail="GSI NLSM map on Bhusanket needs a token; validate_gsi.py is ready once the map can be downloaded", status="next"),
+        ("18", "Pre-monsoon NDVI rerun", NDVI_STATUS,
+         R / "uttarakhand" / "ndvi_premonsoon.md"),
+        ("19", "ISRO region holdout", "Train 2014+2017→2023 + leave-one-region-out (foothills/Garhwal/Kumaon) with bootstrap CIs",
+         O / "isro_region_holdout" / "region_holdout_summary.csv"),
+        ("20", "Compare with GSI's susceptibility map", "GSI NLSM on Bhusanket needs a token; validate_gsi.py ready when downloadable",
+         Path("__never__")),
     ]
+    rows = []
+    for a, b, c, d in steps:
+        if str(d) == "__never__":
+            status = "next"
+        else:
+            status = "done" if Path(d).exists() else "pending"
+        rows.append(dict(step=a, stage=b, detail=c, status=status))
     return pd.DataFrame(rows)
 
 

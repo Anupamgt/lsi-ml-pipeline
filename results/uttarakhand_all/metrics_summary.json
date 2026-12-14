@@ -1,8 +1,8 @@
 {
   "rf": {
-    "loocv_auc": 0.8483,
-    "kfold_auc": 0.8562,
-    "kfold_sd": 0.0498,
+    "loocv_auc": 0.8478,
+    "kfold_auc": 0.8557,
+    "kfold_sd": 0.0473,
     "zone_capture_all": {
       "Very low": 0,
       "Low": 0,
@@ -12,42 +12,42 @@
     },
     "high_vhigh_pct_all": 100.0,
     "high_vhigh_pct_test": 100.0,
-    "auc_test_vs_grid": 0.9740564732142857,
-    "auc_external_nepal": 0.6016941252768381,
-    "nepal_high_vhigh_pct": 59.84098653253286
+    "auc_test_vs_grid": 0.9704620535714286,
+    "auc_external_nepal": 0.5795498089497262,
+    "nepal_high_vhigh_pct": 54.38909621937368
   },
   "lr": {
-    "loocv_auc": 0.854,
-    "kfold_auc": 0.8517,
+    "loocv_auc": 0.8501,
+    "kfold_auc": 0.8472,
     "kfold_sd": 0.0581,
     "zone_capture_all": {
       "Very low": 1,
-      "Low": 2,
-      "Moderate": 15,
-      "High": 26,
-      "Very high": 143
+      "Low": 5,
+      "Moderate": 12,
+      "High": 25,
+      "Very high": 144
     },
     "high_vhigh_pct_all": 90.37433155080214,
-    "high_vhigh_pct_test": 91.07142857142857,
-    "auc_test_vs_grid": 0.8544153571428571,
-    "auc_external_nepal": 0.570320753110648,
-    "nepal_high_vhigh_pct": 44.978095083563204
+    "high_vhigh_pct_test": 89.28571428571429,
+    "auc_test_vs_grid": 0.8428240625,
+    "auc_external_nepal": 0.5563603645631059,
+    "nepal_high_vhigh_pct": 42.46308615933799
   },
   "xgb": {
-    "loocv_auc": 0.8087,
-    "kfold_auc": 0.8262,
-    "kfold_sd": 0.0489,
+    "loocv_auc": 0.8067,
+    "kfold_auc": 0.8273,
+    "kfold_sd": 0.0487,
     "zone_capture_all": {
       "Very low": 0,
       "Low": 0,
       "Moderate": 0,
-      "High": 6,
-      "Very high": 181
+      "High": 5,
+      "Very high": 182
     },
     "high_vhigh_pct_all": 100.0,
     "high_vhigh_pct_test": 100.0,
-    "auc_test_vs_grid": 0.9367253125,
-    "auc_external_nepal": 0.6044994129357861,
-    "nepal_high_vhigh_pct": 61.09849099464546
+    "auc_test_vs_grid": 0.935599375,
+    "auc_external_nepal": 0.5778100016998717,
+    "nepal_high_vhigh_pct": 54.38098328736005
   }
 }

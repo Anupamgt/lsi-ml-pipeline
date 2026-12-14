@@ -1,0 +1,25 @@
+test,split,n_train,model,n_test,n_bg,auc,auc_lo,auc_hi
+time,2014+2017 -> 2023,2054,FR,4204,20000,0.902,0.898,0.906
+time,2014+2017 -> 2023,2054,RF,4204,20000,0.922,0.918,0.926
+time,2014+2017 -> 2023,2054,LR,4204,20000,0.901,0.897,0.905
+time,2014+2017 -> 2023,2054,XGB,4204,20000,0.916,0.91,0.919
+time,2014+2017 -> 2023,2054,No fit: slope,4204,20000,0.555,0.548,0.563
+time,2014+2017 -> 2023,2054,No fit: nearness to roads,4204,20000,0.491,0.483,0.499
+region,hold out foothills,5318,FR,1502,20000,0.891,0.883,0.9
+region,hold out foothills,5318,RF,1502,20000,0.941,0.936,0.945
+region,hold out foothills,5318,LR,1502,20000,0.901,0.893,0.909
+region,hold out foothills,5318,XGB,1502,20000,0.951,0.947,0.955
+region,hold out foothills,5318,No fit: slope,1502,20000,0.837,0.831,0.844
+region,hold out foothills,5318,No fit: nearness to roads,1502,20000,0.21,0.2,0.22
+region,hold out garhwal,1987,FR,4833,20000,0.903,0.898,0.908
+region,hold out garhwal,1987,RF,4833,20000,0.924,0.92,0.928
+region,hold out garhwal,1987,LR,4833,20000,0.913,0.909,0.917
+region,hold out garhwal,1987,XGB,4833,20000,0.922,0.918,0.926
+region,hold out garhwal,1987,No fit: slope,4833,20000,0.506,0.498,0.514
+region,hold out garhwal,1987,No fit: nearness to roads,4833,20000,0.617,0.608,0.624
+region,hold out kumaon,6345,FR,480,20000,0.693,0.672,0.714
+region,hold out kumaon,6345,RF,480,20000,0.828,0.813,0.844
+region,hold out kumaon,6345,LR,480,20000,0.731,0.713,0.75
+region,hold out kumaon,6345,XGB,480,20000,0.826,0.809,0.843
+region,hold out kumaon,6345,No fit: slope,480,20000,0.643,0.616,0.67
+region,hold out kumaon,6345,No fit: nearness to roads,480,20000,0.641,0.617,0.665

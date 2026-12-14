@@ -3,7 +3,7 @@ step,stage,detail,status
 2,Inventory,NASA GLC + OSM points; Far-West Nepal mapped scars as external test,done
 3,Terrain factors,"Copernicus 30 m DEM; slope, TRI, TWI, SPI, STI, drainage, geomorphons (GDAL + GRASS in QGIS)",done
 4,"Climate, hazard, land factors","CHIRPS rainfall, USGS quakes, GEM faults, GGMplus gravity, GLiM, SoilGrids, WorldCover, OSM roads",done
-5,NDVI,Sentinel-2 L2A Nov-Feb median; winter snow and shadow gaps filled,done
+5,NDVI,Sentinel-2 L2A; premonsoon Mar–May 2021 median in use (winter backup kept),done
 6,17 factor classes,"Aizawl class scheme, breaks adapted to Uttarakhand",done
 7,Frequency Ratio,"FR table, LSI = sum FRn, 5 Jenks zones, success/prediction AUC",done
 8,ML: RF / LR / XGBoost,"lsi_pipeline with 1 km buffered LOOCV, 240 m prediction grid",done
@@ -12,5 +12,10 @@ step,stage,detail,status
 11,Scar-trained variant,"FR + ML trained on 12,356 mapped scars, applied to Uttarakhand",done
 12,Maps,"Presentation-style maps with north arrow, scale bar and graticule",done
 13,QGIS project,Uttarakhand_LSI.qgz with styled layers and a print layout,done
-14,Compare with Aizawl in QGIS,Side-by-side review of both projects,next
-15,Better inventory,GSI Bhukosh NLSM polygons (login) or the NERC Bhagirathi inventory (embargoed to 2028),next
+14,Compare with Aizawl,"Same method in both areas: scores, factors, zones, reporting bias (compare_aizawl.py)",done
+15,Validate against published inventories,"ISRO NRSC 2014/2017/2023, Chamoli 1999, GSI field (validate_external.py)",done
+16,Train on a mapped inventory,"FR/RF/LR/XGB on 6,825 ISRO NRSC landslides; temporal and 10 km block hold-outs",done
+17,Validate on GSI field inventory,"5,420 GSI Bhusanket points; QGIS layer with all GSI fields",done
+18,Pre-monsoon NDVI rerun,Premonsoon Mar–May 2021 Sentinel-2 median swapped in (gap 15.2% vs winter 27%). Pipeline + validate_external --tag premonsoon_ndvi done. LOOCV stable; a few external AUCs moved >0.02 — see results/uttarakhand/ndvi_premonsoon.md (abstract claims unchanged).,done
+19,ISRO region holdout,Train 2014+2017→2023 + leave-one-region-out (foothills/Garhwal/Kumaon) with bootstrap CIs,done
+20,Compare with GSI's susceptibility map,GSI NLSM on Bhusanket needs a token; validate_gsi.py ready when downloadable,next

@@ -10,7 +10,7 @@ skip_xgboost: False
 buffer_radius_m: 1000.0
 n_features: 17
 features: ['rainfall_fr', 'earthquake_fr', 'slope_fr', 'elevation_fr', 'distance_drainage_fr', 'tri_fr', 'geomorphology_fr', 'geology_fr', 'soil_fr', 'gravity_anomaly_fr', 'distance_faults_fr', 'sti_fr', 'twi_fr', 'spi_fr', 'distance_roads_fr', 'lulc_fr', 'ndvi_fr']
-elapsed_s: 125.0
+elapsed_s: 164.2
 
 Model pickles (rf_model.pkl, lr_model.pkl, xgb_model.pkl, scaler.pkl)
 are gitignored. Regenerate with:

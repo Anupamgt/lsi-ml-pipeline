@@ -15,4 +15,4 @@ twi,Topographic wetness index (TWI),0.472,0.541,0.456
 spi,Stream power index (SPI),0.478,0.584,0.58
 roads_dist,Distance to roads (OSM),0.512,0.546,0.448
 lulc,Land use / land cover (WorldCover),0.578,0.586,
-ndvi,NDVI (Sentinel-2 dry season),0.581,0.581,0.357
+ndvi,NDVI (Sentinel-2 dry season),0.587,0.587,0.391

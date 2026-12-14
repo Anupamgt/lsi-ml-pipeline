@@ -1,0 +1,8 @@
+inventory,n,within_100m_pct,within_250m_pct,within_1000m_pct
+Random cells in the state,20000,14.3,25.2,50.5
+"GLC news points (≤ 5 km, training)",79,73.4,83.5,91.1
+GSI field-validated (Bhusanket),5420,75.0,83.8,95.9
+ISRO NRSC 2023,4771,6.6,12.6,41.4
+ISRO NRSC 2017,455,8.8,14.1,37.4
+ISRO NRSC 2014,1599,19.8,31.3,70.7
+Chamoli 1999 earthquake (IIT Roorkee),73,37.0,43.8,75.3
