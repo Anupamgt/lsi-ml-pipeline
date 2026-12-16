@@ -221,9 +221,33 @@ def drop_factors(keys: list[str]) -> None:
     print(f"dropped {sorted(keys)}: {len(FACTORS)} factors, writing {OUT}")
 
 
+def add_factors(keys: list[str]) -> None:
+    """Bring candidate factors from ``extra_factors`` into every step; outputs go to a sibling folder."""
+    global FACTORS, KEYS, OUT
+    from uttarakhand.extra_factors import EXTRA_FACTORS
+
+    extra = {f.key: f for f in EXTRA_FACTORS}
+    bad = set(keys) - set(extra)
+    if bad:
+        raise SystemExit(f"unknown extra factor(s): {sorted(bad)}; choose from {sorted(extra)}")
+    FACTORS = FACTORS + [extra[k] for k in keys if k not in KEYS]
+    KEYS = [f.key for f in FACTORS]
+    scar_transfer.FACTORS = FACTORS
+    OUT = OUT.with_name(OUT.name + "_plus_" + "_".join(keys))
+    print(f"added {keys}: {len(FACTORS)} factors, writing {OUT}")
+
+
+def load_scheme() -> dict:
+    scheme = json.loads((paths.OUT / "class_scheme.json").read_text(encoding="utf-8"))
+    extra = paths.OUT / "class_scheme_extra.json"
+    if extra.exists():
+        scheme |= json.loads(extra.read_text(encoding="utf-8"))
+    return scheme
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    scheme = json.loads((paths.OUT / "class_scheme.json").read_text(encoding="utf-8"))
+    scheme = load_scheme()
     rng = np.random.default_rng(SEED)
     bg = background()
     isro = isro_points()
@@ -295,7 +319,11 @@ def main() -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--drop", nargs="+", default=[], help="factor keys to leave out, e.g. faults_dist")
+    ap.add_argument("--add", nargs="+", default=[],
+                    help="candidate factors from extra_factors, e.g. aspect plan_curv rx1day")
     a = ap.parse_args()
     if a.drop:
         drop_factors(a.drop)
+    if a.add:
+        add_factors(a.add)
     main()
