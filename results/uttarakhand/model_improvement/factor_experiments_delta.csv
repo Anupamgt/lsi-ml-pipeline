@@ -11,3 +11,11 @@ plus aspect plan curv profile curv local relief,FR,0.047,0.004,0.019,0.038,0.07,
 plus aspect plan curv profile curv local relief,RF,0.017,0.012,0.011,-0.008,0.045,0.003,0.041
 plus aspect plan curv profile curv local relief,LR,0.059,0.019,0.023,0.019,0.117,0.021,0.106
 plus aspect plan curv profile curv local relief,XGB,0.019,0.013,0.01,0.026,0.032,0.008,0.039
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,FR,0.033,0.001,0.012,0.013,-0.068,-0.008,0.0
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,RF,0.015,0.007,0.011,-0.005,0.03,-0.001,0.032
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,LR,0.059,0.018,0.022,0.017,0.097,0.014,0.098
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,XGB,0.016,0.003,0.011,0.022,0.035,0.005,0.035
+plus rx1day rx3day heavy days,FR,-0.012,-0.006,-0.008,-0.025,-0.149,-0.037,-0.033
+plus rx1day rx3day heavy days,RF,-0.003,-0.009,0.0,-0.007,-0.022,0.0,-0.012
+plus rx1day rx3day heavy days,LR,0.001,-0.001,-0.001,-0.001,-0.029,-0.007,-0.007
+plus rx1day rx3day heavy days,XGB,-0.001,-0.009,0.001,0.013,-0.006,0.003,-0.005

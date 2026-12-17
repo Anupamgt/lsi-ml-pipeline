@@ -16,3 +16,11 @@ AUC per test; the change from the 17-factor baseline is in brackets.
 | plus aspect plan curv profile curv local relief | RF | 0.861 (+0.017) | 0.934 (+0.012) | 0.935 (+0.011) | 0.702 (-0.008) | 0.850 (+0.045) | 0.698 (+0.003) | 0.669 (+0.041) |
 | plus aspect plan curv profile curv local relief | LR | 0.829 (+0.059) | 0.920 (+0.019) | 0.910 (+0.023) | 0.587 (+0.019) | 0.776 (+0.117) | 0.617 (+0.021) | 0.642 (+0.106) |
 | plus aspect plan curv profile curv local relief | XGB | 0.865 (+0.019) | 0.928 (+0.013) | 0.937 (+0.010) | 0.702 (+0.026) | 0.837 (+0.032) | 0.697 (+0.008) | 0.685 (+0.039) |
+| plus aspect plan curv profile curv local relief rx1day rx3day heavy days | FR | 0.781 (+0.033) | 0.902 (+0.001) | 0.882 (+0.012) | 0.527 (+0.013) | 0.491 (-0.068) | 0.561 (-0.008) | 0.516 (+0.000) |
+| plus aspect plan curv profile curv local relief rx1day rx3day heavy days | RF | 0.859 (+0.015) | 0.929 (+0.007) | 0.935 (+0.011) | 0.705 (-0.005) | 0.835 (+0.030) | 0.694 (-0.001) | 0.660 (+0.032) |
+| plus aspect plan curv profile curv local relief rx1day rx3day heavy days | LR | 0.829 (+0.059) | 0.919 (+0.018) | 0.909 (+0.022) | 0.585 (+0.017) | 0.756 (+0.097) | 0.610 (+0.014) | 0.634 (+0.098) |
+| plus aspect plan curv profile curv local relief rx1day rx3day heavy days | XGB | 0.862 (+0.016) | 0.918 (+0.003) | 0.938 (+0.011) | 0.698 (+0.022) | 0.840 (+0.035) | 0.694 (+0.005) | 0.681 (+0.035) |
+| plus rx1day rx3day heavy days | FR | 0.736 (-0.012) | 0.895 (-0.006) | 0.862 (-0.008) | 0.489 (-0.025) | 0.410 (-0.149) | 0.532 (-0.037) | 0.483 (-0.033) |
+| plus rx1day rx3day heavy days | RF | 0.841 (-0.003) | 0.913 (-0.009) | 0.924 (+0.000) | 0.703 (-0.007) | 0.783 (-0.022) | 0.695 (+0.000) | 0.616 (-0.012) |
+| plus rx1day rx3day heavy days | LR | 0.771 (+0.001) | 0.900 (-0.001) | 0.886 (-0.001) | 0.567 (-0.001) | 0.630 (-0.029) | 0.589 (-0.007) | 0.529 (-0.007) |
+| plus rx1day rx3day heavy days | XGB | 0.845 (-0.001) | 0.906 (-0.009) | 0.928 (+0.001) | 0.689 (+0.013) | 0.799 (-0.006) | 0.692 (+0.003) | 0.641 (-0.005) |
