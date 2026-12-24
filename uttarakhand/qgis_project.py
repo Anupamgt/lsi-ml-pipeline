@@ -128,8 +128,9 @@ def main(spec_path):
         if r["group"] == "Susceptibility, ISRO-trained":
             visible = False
         node.setItemVisibilityChecked(bool(visible))
-    if "17 factor classes" in groups:
-        groups["17 factor classes"].setExpanded(False)
+    for g in ("17 factor classes", "Candidate factors (model improvement)"):
+        if g in groups:
+            groups[g].setExpanded(False)
 
     g_base = root.addGroup("Base")
     lsi = QgsRasterLayer(spec["lsi"], "FR LSI (sum of FRn, continuous)")
