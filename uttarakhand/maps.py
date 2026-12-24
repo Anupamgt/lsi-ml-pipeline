@@ -512,6 +512,48 @@ def export_styles(tag="primary") -> None:
         if (isro / f).exists():
             layers.append({"group": "Susceptibility, ISRO-trained", "name": name, "path": str(isro / f),
                            "classes": zone_cls, "visible": vis})
+    # model-improvement branch: 21-factor ISRO-trained run (python -m uttarakhand.isro_trained
+    # --add aspect plan_curv profile_curv local_relief --ml-res 30) and the candidate factors
+    imp = paths.OUT / "isro_trained_plus_aspect_plan_curv_profile_curv_local_relief"
+    grp = "Susceptibility, ISRO-trained, 21 factors"
+    for name, f in (("FR zones, 21 factors (30 m)", "LSI_zones_5.tif"),
+                    ("Random Forest zones, 21 factors (30 m)", "rf_zones_30m.tif"),
+                    ("XGBoost zones, 21 factors (30 m)", "xgb_zones_30m.tif"),
+                    ("Logistic Regression zones, 21 factors (30 m)", "lr_zones_30m.tif"),
+                    ("Random Forest zones, 21 factors (240 m)", "rf_zones_240m.tif"),
+                    ("XGBoost zones, 21 factors (240 m)", "xgb_zones_240m.tif"),
+                    ("Logistic Regression zones, 21 factors (240 m)", "lr_zones_240m.tif")):
+        if (imp / f).exists():
+            layers.append({"group": grp, "name": name, "path": str(imp / f),
+                           "classes": zone_cls, "visible": False})
+    extra_scheme = paths.OUT / "class_scheme_extra.json"
+    if extra_scheme.exists():
+        from uttarakhand.extra_factors import EXTRA_FACTORS
+
+        sch = json.loads(extra_scheme.read_text(encoding="utf-8"))
+        fr_tab = None
+        for d in (paths.OUT / ("isro_trained_plus_aspect_plan_curv_profile_curv_local_relief"
+                               "_rx1day_rx3day_heavy_days"), imp):
+            if (d / "fr_class_table_isro.csv").exists():
+                fr_tab = pd.read_csv(d / "fr_class_table_isro.csv")
+                break
+        aspect_cols = ["#d1d5db", "#2563eb", "#0891b2", "#16a34a", "#ca8a04",
+                       "#dc2626", "#c026d3", "#7c3aed", "#475569"]
+        for i, f in enumerate(EXTRA_FACTORS, start=1):
+            if f.key not in sch or not Path(f.raster).exists():
+                continue
+            labs = sch[f.key]["labels"]
+            cols = aspect_cols if f.key == "aspect" else SEQ5
+            cls = []
+            for c in sorted(int(k) for k in sch[f.key]["class_cells"]):
+                lab = labs[c - 1] if c - 1 < len(labs) else f"class {c}"
+                if fr_tab is not None:
+                    hit = fr_tab[(fr_tab.factor == f.key) & (fr_tab["class"] == c)]
+                    if len(hit):
+                        lab += f" (ISRO FR {hit.FR.iloc[0]:.2f})"
+                cls.append([c, cols[(c - 1) % len(cols)], lab])
+            layers.append({"group": "Candidate factors (model improvement)",
+                           "name": f"X{i:02d} {f.title}", "path": f.raster, "classes": cls, "visible": False})
     ext_gpkg = paths.INV_DIR / "external_inventories.gpkg"
     ext_vectors = [
         {"name": f"ISRO NRSC landslides {y}", "style": st,

@@ -1,0 +1,21 @@
+run,model,Back in time,Forward in time,10 km blocks,GLC news,Chamoli 1999,Himalaya rain,Nepal scars
+baseline (17 factors),FR,0.748,0.901,0.87,0.514,0.559,0.569,0.516
+baseline (17 factors),RF,0.844,0.922,0.924,0.71,0.805,0.695,0.628
+baseline (17 factors),LR,0.77,0.901,0.887,0.568,0.659,0.596,0.536
+baseline (17 factors),XGB,0.846,0.915,0.927,0.676,0.805,0.689,0.646
+no faults dist,FR,0.713,0.849,0.851,0.493,0.51,0.554,0.493
+no faults dist,RF,0.838,0.902,0.919,0.709,0.787,0.702,0.628
+no faults dist,LR,0.744,0.855,0.874,0.585,0.598,0.591,0.536
+no faults dist,XGB,0.836,0.9,0.921,0.678,0.776,0.689,0.634
+plus aspect plan curv profile curv local relief,FR,0.795,0.905,0.889,0.552,0.629,0.596,0.556
+plus aspect plan curv profile curv local relief,RF,0.861,0.934,0.935,0.702,0.85,0.698,0.669
+plus aspect plan curv profile curv local relief,LR,0.829,0.92,0.91,0.587,0.776,0.617,0.642
+plus aspect plan curv profile curv local relief,XGB,0.865,0.928,0.937,0.702,0.837,0.697,0.685
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,FR,0.781,0.902,0.882,0.527,0.491,0.561,0.516
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,RF,0.859,0.929,0.935,0.705,0.835,0.694,0.66
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,LR,0.829,0.919,0.909,0.585,0.756,0.61,0.634
+plus aspect plan curv profile curv local relief rx1day rx3day heavy days,XGB,0.862,0.918,0.938,0.698,0.84,0.694,0.681
+plus rx1day rx3day heavy days,FR,0.736,0.895,0.862,0.489,0.41,0.532,0.483
+plus rx1day rx3day heavy days,RF,0.841,0.913,0.924,0.703,0.783,0.695,0.616
+plus rx1day rx3day heavy days,LR,0.771,0.9,0.886,0.567,0.63,0.589,0.529
+plus rx1day rx3day heavy days,XGB,0.845,0.906,0.928,0.689,0.799,0.692,0.641
