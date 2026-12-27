@@ -49,11 +49,14 @@ ML_STRIDE = 8       # 240 m ML maps (always written)
 ML_RES = 240        # 30 -> also full-resolution ML maps (--ml-res 30)
 SEED = 42
 KEYS = [f.key for f in FACTORS]
+# Continuous rasters behind the no-fit rules. Their column names must differ from every factor key:
+# the factor columns hold class numbers, and a shared name would replace the classes with raw values.
+NO_FIT_RASTERS = {"slope_deg": "slope_deg", "dist_roads": "dist_roads_m"}
 
 
 # ----------------------------------------------------------------------------- data
 def background():
-    """Classes, slope and road distance of every 180 m state cell."""
+    """Classes, slope in degrees and road distance of every 180 m state cell."""
     with rasterio.open(paths.MASK_TIF) as m:
         shp = (m.height // STRIDE, m.width // STRIDE)
         inside = m.read(1, out_shape=shp, resampling=Resampling.nearest) == 1
@@ -63,7 +66,7 @@ def background():
     for f in FACTORS:
         with rasterio.open(paths.CLASS_DIR / f.raster) as s:
             d[f.key] = s.read(1, out_shape=shp, resampling=Resampling.nearest)[inside]
-    for k, src in (("slope", "slope_deg"), ("dist_roads", "dist_roads_m")):
+    for k, src in NO_FIT_RASTERS.items():
         with rasterio.open(paths.CONT_DIR / f"{src}.tif") as s:
             d[k] = s.read(1, out_shape=shp, resampling=Resampling.nearest)[inside].astype(float)
     df = pd.DataFrame(d).assign(x=tr.c + (cols + 0.5) * tr.a, y=tr.f + (rows + 0.5) * tr.e)
@@ -72,11 +75,18 @@ def background():
     return df[ok].reset_index(drop=True)
 
 
+def add_no_fit(df: pd.DataFrame) -> pd.DataFrame:
+    """Attach slope (degrees) and road distance (m), used only by the no-fit rules."""
+    clash = set(NO_FIT_RASTERS) & set(KEYS)
+    if clash:
+        raise ValueError(f"no-fit columns would overwrite factor classes: {sorted(clash)}")
+    return df.assign(**{k: sample(paths.CONT_DIR / f"{src}.tif", df.x.values, df.y.values).astype(float)
+                        for k, src in NO_FIT_RASTERS.items()})
+
+
 def at_points(x: np.ndarray, y: np.ndarray) -> pd.DataFrame:
     d = {f.key: sample(paths.CLASS_DIR / f.raster, x, y) for f in FACTORS}
-    d["slope"] = sample(paths.CONT_DIR / "slope_deg.tif", x, y).astype(float)
-    d["dist_roads"] = sample(paths.CONT_DIR / "dist_roads_m.tif", x, y).astype(float)
-    df = pd.DataFrame(d).assign(x=x, y=y)
+    df = add_no_fit(pd.DataFrame(d).assign(x=x, y=y))
     return df[(df[KEYS] > 0).all(axis=1)].reset_index(drop=True)
 
 
@@ -138,7 +148,7 @@ class Fit:
         out = {"FR": lsi_of(df, self.lutn)}
         X = fr_features(df, self.lut)
         out |= {k.upper(): m.predict_proba(X)[:, 1] for k, m in self.ml.items()}
-        out["No fit: slope"] = df["slope"].values
+        out["No fit: slope"] = df["slope_deg"].values
         out["No fit: nearness to roads"] = -df["dist_roads"].values
         return out
 
@@ -411,10 +421,7 @@ def main() -> None:
     fit = Fit(bg, isro, scheme, rng)
     for s, df in ext_points().items():
         rows += score_rows(fit, df, bg, test="independent", split=s)
-    nep_cells, nep_scars = nepal_samples(scheme)
-    for d in (nep_cells, nep_scars):
-        d["slope"] = sample(paths.CONT_DIR / "slope_deg.tif", d.x.values, d.y.values).astype(float)
-        d["dist_roads"] = sample(paths.CONT_DIR / "dist_roads_m.tif", d.x.values, d.y.values).astype(float)
+    nep_cells, nep_scars = (add_no_fit(d) for d in nepal_samples(scheme))
     rows += score_rows(fit, nep_scars, nep_cells, test="independent", split="nepal_scars (vs Nepal AOI)")
 
     res = pd.DataFrame(rows)

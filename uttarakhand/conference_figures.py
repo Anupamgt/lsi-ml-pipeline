@@ -242,6 +242,30 @@ def fig_aizawl_clean() -> Path:
     return _save(fig, "07_aizawl_baselines")
 
 
+def fig_region_loro() -> Path:
+    """Leave-one-region-out AUCs with bootstrap 95% CIs."""
+    t = pd.read_csv(paths.RESULTS / "isro_region_holdout" / "region_holdout_auc.csv")
+    regions = ["foothills", "garhwal", "kumaon"]
+    cols = {"FR": "#0f766e", "RF": "#1d4ed8", "XGB": "#7c3aed", "No fit: slope": "#6b7280",
+            "No fit: nearness to roads": "#9ca3af"}
+    fig, ax = plt.subplots(figsize=(10, 5.5), facecolor="white")
+    for i, (model, c) in enumerate(cols.items()):
+        r = t[t.model == model].set_index("split").loc[[f"hold out {k}" for k in regions]]
+        ax.bar(np.arange(3) + (i - 2) * 0.15, r.auc, 0.15, color=c, label=model, capsize=3,
+               yerr=[r.auc - r.auc_lo, r.auc_hi - r.auc])
+    ax.axhline(0.5, color="#9ca3af", ls="--", lw=1)
+    ax.set_ylim(0.15, 1.05)
+    ax.set_xticks(np.arange(3), [k.capitalize() for k in regions], fontsize=11)
+    ax.set_ylabel("AUC")
+    ax.set_title("ISRO leave-one-region-out (bootstrap 95% CI)", loc="left", fontsize=13,
+                 fontweight="bold", color=NAVY)
+    ax.legend(frameon=False, ncol=3, fontsize=8, loc="upper right")
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    fig.tight_layout()
+    return _save(fig, "08_isro_region_loro")
+
+
 def write_readme(paths_written: list[Path]) -> None:
     lines = [
         "# Viksit Bharat 2027 — conference figure pack",
@@ -255,11 +279,12 @@ def write_readme(paths_written: list[Path]) -> None:
         "| `01_study_areas.png` | Aizawl vs Uttarakhand: area, inventory, FR and RF LOOCV, no-fit baselines. |",
         "| `02_auc_collapse.png` | News-trained FR/RF look strong in CV, then fall to ~chance on 6,825 ISRO mapped landslides; slope/roads shown. |",
         "| `03_uk_heatmap.png` | Heat-map of winter external AUCs (maps × ISRO / GSI / Chamoli). |",
-        "| `04_isro_time_holdout.png` | ISRO-trained temporal holdouts (early→2023 and 2023→early); honest claim is RF/XGB ≈ 0.84. |",
+        "| `04_isro_time_holdout.png` | ISRO-trained temporal holdouts (early→2023 and 2023→early); honest claim is RF/XGB ≈ 0.85 (0.84 before the slope fix). |",
         "| `05_side_by_side_notes.png` | Index of side-by-side map figures; copy raster PNGs from `outputs_uttarakhand/figures/` when packaging. |",
         "| `05_side_by_side_zones.png` | (If present) Aizawl vs UK FR zones from committed compare export. |",
         "| `06_eval_protocol.png` | Evaluation flow: inventories → maps → 20k-cell background (seed 11) → AUC; local ring, baselines, holdouts. |",
         "| `07_aizawl_baselines.png` | Aizawl abstract claims: leak-free RF 0.80 vs built-up 0.83 vs LULC-matched 0.52. |",
+        "| `08_isro_region_loro.png` | ISRO leave-one-region-out (foothills / Garhwal / Kumaon) with bootstrap 95% CIs. |",
         "",
         "Regenerate: `python -m uttarakhand.conference_figures`",
         "",
@@ -280,6 +305,7 @@ def main() -> None:
         fig_side_by_side_caption(),
         fig_eval_protocol(),
         fig_aizawl_clean(),
+        fig_region_loro(),
     ]
     extra = OUT / "05_side_by_side_zones.png"
     if extra.exists():

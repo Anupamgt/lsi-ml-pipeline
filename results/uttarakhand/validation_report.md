@@ -87,15 +87,16 @@ Best non-ISRO-trained map on Uttarakhand ISRO landslides: XGB **0.64**.
 
 | Test | FR | RF | XGB | Slope | Roads |
 |---|---:|---:|---:|---:|---:|
-| Train 2014+2017 → test 2023 | 0.89 | 0.91 | 0.91 | 0.56 | 0.49 |
-| Train 2023 → test 2014+2017 | 0.71 | **0.84** | **0.84** | 0.66 | 0.61 |
-| 10 km block CV | 0.86 | 0.92 | 0.93 | 0.60 | 0.53 |
-| Chamoli 1999 | 0.50 | 0.80 | 0.80 | **0.86** | 0.68 |
-| Far-West Nepal scars | 0.49 | 0.63 | 0.65 | **0.68** | 0.55 |
-| GLC news points | 0.49 | 0.73 | 0.70 | 0.47 | **0.85** |
+| Train 2014+2017 → test 2023 | 0.88 | 0.91 | 0.91 | 0.56 | 0.49 |
+| Train 2023 → test 2014+2017 | 0.72 | **0.85** | **0.85** | 0.66 | 0.61 |
+| 10 km block CV | 0.88 | 0.94 | 0.94 | 0.59 | 0.52 |
+| Chamoli 1999 | 0.51 | 0.82 | 0.80 | **0.86** | 0.68 |
+| Far-West Nepal scars | 0.50 | 0.63 | 0.65 | **0.68** | 0.55 |
+| GLC news points | 0.49 | 0.72 | 0.69 | 0.47 | **0.85** |
 
-- Honest cross-period number for the abstract: RF/XGB **0.84** (train 2023 →
-  test 2014+2017). Spatial CV is likely inflated by 2023 clustering in the
+- Rerun on 25 Dec 2026 after the slope-class fix (`slope_fix_summary.md`).
+- Honest cross-period number: RF/XGB **0.85** (train 2023 → test 2014+2017;
+  the abstract's 0.84 is the pre-fix value). Spatial CV is likely inflated by 2023 clustering in the
   Siwalik foothills.
 - On Chamoli and Nepal, **slope alone beats every ISRO-trained map**.
 - Dropping fault distance barely changes the table; the model is picking the
@@ -106,12 +107,12 @@ Region leave-one-out (foothills / Garhwal / Kumaon) with bootstrap CIs — summa
 
 | Hold-out | RF AUC [95% CI] | XGB | Slope |
 |---|---:|---:|---:|
-| foothills | 0.941 [0.936–0.945] | 0.951 | 0.837 |
-| garhwal | 0.924 [0.920–0.928] | 0.922 | 0.506 |
-| kumaon | 0.828 [0.813–0.844] | 0.826 | 0.643 |
+| foothills | 0.938 [0.934–0.943] | 0.943 | 0.834 |
+| garhwal | 0.926 [0.922–0.930] | 0.920 | 0.510 |
+| kumaon | 0.829 [0.816–0.847] | 0.836 | 0.642 |
 | mean of 3 | **0.898** | **0.900** | 0.662 |
 
-Train 2014+2017 → test 2023: RF **0.922** [0.918–0.926]. Detail:
+Train 2014+2017 → test 2023: RF **0.916** [0.912–0.920]. Detail:
 `isro_region_holdout.md`.
 
 ---
@@ -126,8 +127,8 @@ Gap 27% → 15%. LOOCV unchanged within 0.01. External AUCs that moved by **>0.0
 | News FR on all ISRO | 0.478 | 0.503 | +0.025 |
 | News RF on all ISRO | 0.460 | 0.487 | +0.027 |
 | Chamoli FR, GLC ≤ 5 km | 0.705 | 0.664 | −0.041 |
-| GSI FR, ISRO-trained | 0.680 | 0.715 | +0.035 |
-| Chamoli FR, ISRO-trained | 0.499 | 0.560 | +0.061 |
+| GSI FR, ISRO-trained | 0.699 | 0.733 | +0.034 |
+| Chamoli FR, ISRO-trained | 0.514 | 0.572 | +0.058 |
 
 Detail: `ndvi_premonsoon.md`. Conclusion of §3 is unchanged: news maps fail on
 mapped ISRO landslides relative to slope.

@@ -36,6 +36,7 @@ All LOOCV shifts are &lt; 0.02. Abstract range **UK news LOOCV 0.81–0.90** sti
 
 Winter tag: `outputs_uttarakhand/validation/winter_ndvi/`
 Premonsoon tag: `outputs_uttarakhand/validation/premonsoon_ndvi/`
+ISRO-trained rows were rerun on 25 Dec 2026 after the slope-class fix (`slope_fix_summary.md`).
 Full delta table: `results/uttarakhand/validation/ndvi_season_auc_delta.csv`
 
 ### News-trained maps on all ISRO landslides (n = 6,825)
@@ -57,18 +58,18 @@ News-trained maps remain at or below chance on mapped ISRO landslides and still 
 |---|---|---:|---:|---:|---|
 | GSI field | FR, GLC ≤ 5 km | 0.740 | 0.731 | −0.009 | |
 | GSI field | roads (no fit) | 0.886 | 0.886 | 0 | |
-| GSI field | FR, ISRO-trained | 0.680 | 0.715 | **+0.035** | **>0.02** |
+| GSI field | FR, ISRO-trained | 0.699 | 0.733 | **+0.034** | **>0.02** |
 | Chamoli 1999 | FR, GLC ≤ 5 km | 0.705 | 0.664 | **−0.041** | **>0.02** |
-| Chamoli 1999 | FR, ISRO-trained | 0.499 | 0.560 | **+0.061** | **>0.02** |
+| Chamoli 1999 | FR, ISRO-trained | 0.514 | 0.572 | **+0.058** | **>0.02** |
 | Chamoli 1999 | slope (no fit) | 0.863 | 0.863 | 0 | still beats every ISRO-trained ML map |
 
 ### ISRO-trained time holdout (retrained after NDVI swap)
 
 | Test | Model | Premonsoon AUC | Abstract claim |
 |---|---|---:|---|
-| 2023 → 2014+2017 | RF | 0.844 | 0.84 — holds |
-| 2023 → 2014+2017 | XGB | 0.846 | 0.84 — holds |
-| 2014+2017 → 2023 | RF | 0.922 | (not in abstract) |
+| 2023 → 2014+2017 | RF | 0.849 | 0.84 (pre-fix) — now 0.85 |
+| 2023 → 2014+2017 | XGB | 0.852 | 0.84 (pre-fix) — now 0.85 |
+| 2014+2017 → 2023 | RF | 0.916 | (not in abstract) |
 | Chamoli / Nepal | slope alone | 0.86 / 0.68 | still beats ISRO-trained FR |
 
 ## Cause of the larger external shifts
