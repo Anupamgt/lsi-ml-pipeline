@@ -87,3 +87,77 @@ def test_reporting_factors_are_real_factor_keys():
     from uttarakhand.fr import REPORTING_FACTORS
 
     assert set(REPORTING_FACTORS) <= {f.key for f in FACTORS}
+
+
+@pytest.fixture
+def tiny_state(tmp_path, monkeypatch):
+    """A 96 x 96 cell state: every class raster is 1 except slope, which steps west to east."""
+    import rasterio
+    from rasterio.transform import from_origin
+
+    from uttarakhand import isro_trained as it
+    from uttarakhand import paths
+
+    n = 96
+    deg = np.repeat(np.array([0.0, 20.0, 30.0, 50.0]), n // 4)[None, :].repeat(n, axis=0).astype("float32")
+    slope_cls = np.digitize(deg, _factor("slope").breaks).astype("uint8") + 1
+    tr = from_origin(300000, 3400000, 30, 30)
+
+    def write(path, arr):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with rasterio.open(path, "w", driver="GTiff", height=n, width=n, count=1, dtype=arr.dtype,
+                           crs=paths.CRS, transform=tr) as d:
+            d.write(arr, 1)
+
+    monkeypatch.setattr(paths, "MASK_TIF", tmp_path / "mask.tif")
+    monkeypatch.setattr(paths, "CLASS_DIR", tmp_path / "classes")
+    monkeypatch.setattr(paths, "CONT_DIR", tmp_path / "cont")
+    ones = np.ones((n, n), "uint8")
+    write(paths.MASK_TIF, ones)
+    for f in FACTORS:
+        write(paths.CLASS_DIR / f.raster, slope_cls if f.key == "slope" else ones)
+    write(paths.CONT_DIR / "slope_deg.tif", deg)
+    write(paths.CONT_DIR / "dist_roads_m.tif", np.full((n, n), 500.0, "float32"))
+    scheme = {f.key: {"class_cells": {"1": 1}} for f in FACTORS}
+    scheme["slope"] = {"class_cells": {str(c): 1 for c in (1, 2, 3, 5)}}
+    return it, scheme
+
+
+def _landslides(it):
+    """One landslide on flat ground, three on the steepest quarter."""
+    x = 300000 + 30 * (np.array([5, 80, 85, 90]) + 0.5)
+    y = 3400000 - 30 * (np.array([50, 20, 50, 80]) + 0.5)
+    return it.at_points(x, y)
+
+
+def test_isro_background_keeps_slope_classes_and_flat_cells(tiny_state):
+    it, _ = tiny_state
+    bg = it.background()
+    assert len(bg) == 16 * 16                         # flat (0 degree) cells are not dropped
+    assert set(bg["slope"]) == {1, 2, 3, 5}           # classes, not degrees
+    assert set(bg["slope_deg"]) == {0.0, 20.0, 30.0, 50.0}
+
+
+def test_isro_slope_fr_is_nonzero(tiny_state):
+    it, scheme = tiny_state
+    lut = it.fr_lut(it.background(), _landslides(it), scheme)["slope"]
+    assert lut == pytest.approx({1: 1.0, 2: 0.0, 3: 0.0, 5: 3.0})
+
+
+def test_isro_no_fit_slope_scores_degrees(tiny_state):
+    it, _ = tiny_state
+    pos = _landslides(it)
+    fit = it.Fit.__new__(it.Fit)                      # the no-fit rules need no trained model
+    fit.lut, fit.ml = {f.key: {1: 1.0} for f in FACTORS}, {}
+    fit.lutn = fit.lut
+    assert fit.scores(pos)["No fit: slope"].tolist() == [0.0, 50.0, 50.0, 50.0]
+    nepal = it.add_no_fit(pos.drop(columns=list(it.NO_FIT_RASTERS)))    # the Nepal block's path
+    assert nepal["slope"].tolist() == [1, 5, 5, 5]
+    assert nepal["slope_deg"].tolist() == [0.0, 50.0, 50.0, 50.0]
+
+
+def test_no_fit_columns_never_share_a_factor_key():
+    from uttarakhand import isro_trained as it
+    from uttarakhand.extra_factors import EXTRA_FACTORS
+
+    assert not set(it.NO_FIT_RASTERS) & {f.key for f in FACTORS + EXTRA_FACTORS}

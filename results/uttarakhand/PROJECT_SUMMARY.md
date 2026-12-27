@@ -122,11 +122,11 @@ Not usable:
   |---|---|---|
   | No fit: nearness to roads | **0.89** | |
   | RF / LR / XGB, GLC ≤ 5 km | 0.83 / 0.83 / 0.82 | |
-  | XGB, ISRO-trained | 0.79 | |
+  | XGB, ISRO-trained | 0.78 | |
   | FR, Nepal-scar-trained | 0.77 | 47% / 85% |
   | FR, GLC ≤ 5 km | 0.74 | 33% / 71% |
+  | FR, ISRO-trained | 0.70 | |
   | No fit: slope | 0.68 | |
-  | FR, ISRO-trained | 0.68 | |
 
   The news-trained maps look good on GSI's points for the same reason they look good in cross-validation: both inventories follow the roads. Nearness to roads alone beats every map.
 - **The three Indian inventories record different things.** GSI's field checks follow the highway network, ISRO's 2023 satellite mapping follows the Siwalik foothills, and the GLC news reports follow both roads and towns. No single inventory is an unbiased sample of where slopes fail, so each map must be read against the no-fit rules on the same inventory.
@@ -145,6 +145,8 @@ Figures:
 
 **4b. Trained on the ISRO inventory** (`uttarakhand/isro_trained.py`, 6,825 landslides):
 
+*Winter-NDVI stack. Rerun on 25 Dec 2026 after fixing a bug that had set every slope FR to 0 in the ISRO-trained models; old and new values are in `slope_fix_summary.md`.*
+
 Three ways of testing on landslides the model didn't train on:
 - **By time:** train on one period's landslides and test on another's. Test landslides within 250 m of a training landslide are dropped, because they are the same slope mapped again.
 - **By space:** cross-validation on 10 km blocks.
@@ -152,28 +154,28 @@ Three ways of testing on landslides the model didn't train on:
 
 | Test | FR | RF | XGB | Slope only | Roads only |
 |---|---|---|---|---|---|
-| Train 2014+2017, test 2023 | 0.89 | 0.91 | 0.91 | 0.56 | 0.49 |
-| Train 2023, test 2014+2017 | 0.71 | **0.84** | **0.84** | 0.66 | 0.61 |
-| 10 km block CV | 0.86 | 0.92 | 0.93 | 0.60 | 0.53 |
-| Chamoli 1999 | 0.50 | 0.80 | 0.80 | **0.86** | 0.68 |
-| Far-West Nepal scars | 0.49 | 0.63 | 0.65 | **0.68** | 0.55 |
-| GLC news points | 0.49 | 0.73 | 0.70 | 0.47 | **0.85** |
+| Train 2014+2017, test 2023 | 0.88 | 0.91 | 0.91 | 0.56 | 0.49 |
+| Train 2023, test 2014+2017 | 0.72 | **0.85** | **0.85** | 0.66 | 0.61 |
+| 10 km block CV | 0.88 | 0.94 | 0.94 | 0.59 | 0.52 |
+| Chamoli 1999 | 0.51 | 0.82 | 0.80 | **0.86** | 0.68 |
+| Far-West Nepal scars | 0.50 | 0.63 | 0.65 | **0.68** | 0.55 |
+| GLC news points | 0.49 | 0.72 | 0.69 | 0.47 | **0.85** |
 
-- **On ISRO's own landslides, these are the strongest maps in the project.** Trained on 2023 and tested on 2014+2017, RF and XGB score 0.84. This is the most honest of these numbers. The spatial CV figure is probably inflated, because the 2023 landslides are clustered.
+- **On ISRO's own landslides, these are the strongest maps in the project.** Trained on 2023 and tested on 2014+2017, RF and XGB score 0.85. This is the most honest of these numbers. The spatial CV figure is probably inflated, because the 2023 landslides are clustered.
 - **They do worse on the other inventories.** On the Chamoli and Nepal landslides, slope alone beats every ISRO-trained map, and the FR map is at chance.
-- **Fault distance dominated the 17-factor model.** It accounts for 34% of XGB's feature importance. Land within 2 km of a fault has an FR of 8.1.
+- **Fault distance dominated the 17-factor model.** It accounts for 29% of XGB's feature importance. Land within 2 km of a fault has an FR of 8.0.
 
 **Retrained without fault distance (16 factors, `--drop faults_dist`):**
 
 | Test | FR | RF | XGB |
 |---|---|---|---|
-| Train 2014+2017, test 2023 | 0.85 | 0.90 | 0.90 |
-| Train 2023, test 2014+2017 | 0.71 | 0.84 | 0.84 |
-| 10 km block CV | 0.85 | 0.92 | 0.92 |
-| Chamoli 1999 | 0.51 | 0.79 | 0.78 |
-| Far-West Nepal scars | 0.49 | 0.63 | 0.63 |
+| Train 2014+2017, test 2023 | 0.84 | 0.90 | 0.90 |
+| Train 2023, test 2014+2017 | 0.72 | 0.84 | 0.84 |
+| 10 km block CV | 0.87 | 0.93 | 0.93 |
+| Chamoli 1999 | 0.53 | 0.80 | 0.79 |
+| Far-West Nepal scars | 0.50 | 0.63 | 0.64 |
 
-- **Dropping fault distance changes almost nothing.** Gravity takes its place as the top factor (32% of XGB importance), followed by TRI and altitude. The strongest FR classes are altitude below 1,000 m (FR 2.8) and GLiM geology class 2 (3.3).
+- **Dropping fault distance changes almost nothing.** Gravity takes its place as the top factor (26% of XGB importance), followed by TRI and altitude. The strongest FR classes are altitude below 1,000 m (FR 2.8) and GLiM geology class 2 (3.2).
 - **So the model is not learning the faults themselves.** Faults, gravity, low altitude and geology class 2 all point to the same place: the Siwalik foothills along the frontal thrust. 83% of the ISRO 2023 landslides lie below 1,000 m, against 38% of the 2014 landslides and 63% of the 2017 ones.
 - **The ISRO maps rank the 2023 foothill belt highest.** That is real, mapped landslide activity. But it is one region and one event year, so the maps are not yet a general susceptibility map for the state.
 - **A fair next test** would hold out whole regions, or train on 2014+2017 only, which are spread across the state.
@@ -197,13 +199,13 @@ The maps are in `outputs_uttarakhand/isro_trained/` and `outputs_uttarakhand/isr
 | `3a298e7` | GSI / ISRO / Aizawl-comparison layers in the QGIS projects |
 | `ba3c3d0` | Premonsoon NDVI option (`ndvi_season.py`), dashboard GSI section, this summary |
 
-§1–§5 above still describe the **winter NDVI** baseline (news-trained LOOCV RF/LR/XGB ≈ 0.90 / 0.90 / 0.87; news maps on all ISRO ≈ 0.45–0.48; ISRO-trained RF/XGB train-2023→test-2014+2017 = 0.84). Premonsoon numbers belong in `ndvi_premonsoon.md` once the swap is verified.
+§1–§5 above still describe the **winter NDVI** baseline (news-trained LOOCV RF/LR/XGB ≈ 0.90 / 0.90 / 0.87; news maps on all ISRO ≈ 0.45–0.48; ISRO-trained RF/XGB train-2023→test-2014+2017 = 0.85, or 0.84 before the slope fix). Premonsoon numbers belong in `ndvi_premonsoon.md` once the swap is verified.
 
 ### Premonsoon NDVI (A2) — see `ndvi_premonsoon.md`
 
 - Composite built (gap **15.2%** vs winter 27%); pipeline + `validate_external --tag premonsoon_ndvi` rerun.
 - LOOCV shifts all &lt; 0.02 (news RF/LR/XGB still in 0.81–0.90).
-- **Stop flags (>0.02, abstract not updated):** news FR on all ISRO 0.478→0.503; news RF 0.460→0.487; Chamoli FR GLC 0.705→0.664; GSI FR ISRO-trained 0.680→0.715; Chamoli FR ISRO-trained 0.499→0.560. Keep winter figures in §1–§5 until a human chooses.
+- **Stop flags (>0.02, abstract not updated):** news FR on all ISRO 0.478→0.503; news RF 0.460→0.487; Chamoli FR GLC 0.705→0.664; GSI FR ISRO-trained 0.699→0.733; Chamoli FR ISRO-trained 0.514→0.572 (ISRO-trained values rerun after the slope fix). Keep winter figures in §1–§5 until a human chooses.
 
 ### Conference Part A artefacts
 
